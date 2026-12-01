@@ -61,6 +61,23 @@ jobs:
           (cd dist && zip -r "../$NAME" dsh-balance-sticker)
           unzip -l "$NAME"
 
+      - name: Strip README screenshots
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('fs')
+          const p = 'dist/dsh-balance-sticker/README.md'
+          const before = fs.readFileSync(p, 'utf8')
+          // 安装包里没有 docs/screenshots/，把标记区段与任何引用它的行一起去掉，避免空图链接。
+          let md = before.replace(/<!-- screenshots:start -->[\s\S]*?<!-- screenshots:end -->\n?/g, '')
+          md = md
+            .split('\n')
+            .filter((line) => !line.includes('docs/screenshots/'))
+            .join('\n')
+          fs.writeFileSync(p, md)
+          console.log(`README ${Buffer.byteLength(before)} -> ${Buffer.byteLength(md)} bytes`)
+          NODE
+
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:

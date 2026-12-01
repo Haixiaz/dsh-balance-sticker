@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-balance-sticker",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "description": "Draggable glass sticker showing DeepSeek account balance, today's spend, and the peak/off-peak pricing window.",
