@@ -7,12 +7,16 @@
 
 > 给 [DeepSeek Harness](https://github.com/deepseek-ai) Web GUI 左下角贴一张可拖动的玻璃卡片：账户余额、今日消耗、谷峰计费窗口，外加一枚按真实月相变化的日月图钉。
 
+<!-- screenshots:start -->
 ![卡片](docs/screenshots/card.png)
 
 <p align="center">
   <img src="docs/screenshots/panel.png" width="46%" alt="外观面板" />
   <img src="docs/screenshots/moon-phases.png" width="50%" alt="月相与日月图标" />
 </p>
+<!-- screenshots:end -->
+
+> 截图中的金额一律以 `00.00` 占位，真实余额不会进入文档或发布包。
 
 ## 功能
 
@@ -23,8 +27,6 @@
 - **玻璃外观**：日间通透、夜间深色，随太阳高度平滑过渡；也可强制白天/夜间。
 - **自由摆放**：拖动到任意位置、右下角缩放；字号、进度条、内边距随尺寸联动（可选锁定）。
 - **零运行时依赖**：不 require 任何 `@deepseek-ai/dsh-client-*` 包，纯 React 元素 + 原生 `fetch`。
-
-![外观面板](docs/screenshots/panel.png)
 
 ## 安装
 
