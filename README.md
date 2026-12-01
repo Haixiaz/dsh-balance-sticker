@@ -1,5 +1,10 @@
 # 余额贴纸 · dsh-balance-sticker
 
+[![license: MIT](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
+[![platform: DSH Web](https://img.shields.io/badge/platform-DSH%20Web-4d6bfe.svg)](https://github.com/deepseek-ai)
+[![kind: dsh-plugin](https://img.shields.io/badge/kind-dsh--plugin-8957e5.svg)](#安装)
+[![version](https://img.shields.io/github/v/tag/Haixiaz/dsh-balance-sticker?label=version&color=1f6feb)](https://github.com/Haixiaz/dsh-balance-sticker/releases)
+
 > 给 [DeepSeek Harness](https://github.com/deepseek-ai) Web GUI 左下角贴一张可拖动的玻璃卡片：账户余额、今日消耗、谷峰计费窗口，外加一枚按真实月相变化的日月图钉。
 
 ![卡片](docs/screenshots/card.png)

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 — 2026-12-01
+
+元数据与交付流程维护，运行时无变更。
+
+- `package.json` 增加 `repository` / `homepage` / `bugs` 字段。
+- README 顶部增加徽章（许可证 / 平台 / 插件类型 / 版本）。
+- 新增 GitHub Actions：推送 `vX.Y.Z` tag 时校验 `package.json` 版本与 tag 一致、执行 `node --check`、按 `files` 清单打包并发布 Release。
+- 新增 `docs/market-submission.md`（插件市场投稿清单）。
+- 文档截图替换为不含账号信息的版本（卡片单体裁切、面板为离线渲染稿）。
+
 ## 1.0.0 — 2026-12-01
 
 首个公开发布。

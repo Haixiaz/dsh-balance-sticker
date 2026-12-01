@@ -1,0 +1,72 @@
+name: release
+
+# 打 tag（v*）即自动打包并发布 Release。
+# 包内容严格来自 package.json 的 files 清单，避免把开发脚本/截图带进安装包。
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布的 tag（例如 v1.0.1）'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve tag and verify versions match
+        id: meta
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$PKG_VERSION" >> "$GITHUB_OUTPUT"
+          echo "zip=dsh-balance-sticker-$PKG_VERSION.zip" >> "$GITHUB_OUTPUT"
+          if [ "v$PKG_VERSION" != "$TAG" ]; then
+            echo "::error::package.json version ($PKG_VERSION) 与 tag ($TAG) 不一致"
+            exit 1
+          fi
+
+      - name: Syntax check
+        run: |
+          set -euo pipefail
+          node --check index.js
+          node --check client.js
+          node -e "JSON.parse(require('fs').readFileSync('package.json','utf8')); console.log('package.json ok')"
+
+      - name: Build plugin zip
+        run: |
+          set -euo pipefail
+          NAME="${{ steps.meta.outputs.zip }}"
+          mkdir -p "dist/dsh-balance-sticker"
+          cp package.json index.js client.js cordis.patch.yml icon.svg LICENSE README.md "dist/dsh-balance-sticker/"
+          mkdir -p "dist/dsh-balance-sticker/locale"
+          cp locale/*.json "dist/dsh-balance-sticker/locale/"
+          (cd dist && zip -r "../$NAME" dsh-balance-sticker)
+          unzip -l "$NAME"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.tag }} — 发布
+          body_path: .github/release-notes.md
+          files: ${{ steps.meta.outputs.zip }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
