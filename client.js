@@ -1,0 +1,1629 @@
+// @local/dsh-balance-sticker — client half.
+// One floating "sticker" card in the frame-wide `shell.overlay` slot: balance,
+// today's spend (Δ ledger from the Host) and the live peak / off-peak pricing
+// window with a countdown. The card is a real tile: drag it anywhere, resize it
+// from the corner, and pick the two pricing accents (peak / off-peak) in the
+// built-in settings panel. Layout and colours persist on the Host.
+window.__ModuleLoader__.load({
+  id: '@local/dsh-balance-sticker',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+
+    let ReactDOM = null
+    try {
+      ReactDOM = require('react-dom')
+    } catch (error) {
+      ReactDOM = null
+    }
+
+    const ROUTE = 'dsh-balance-sticker/snapshot.json'
+    const PREFS_ROUTE = 'dsh-balance-sticker/prefs.json'
+    const PREFS_KEY = 'dsh-balance-sticker.prefs.v2'
+    const POLL_MS = 60000
+    const STYLE_TAG = 'style[data-plugin-css="balance-sticker"]'
+    const CLIENT_REV = '2026-12-01.r3'
+    const DEFAULT_W = 236
+    // Fallback observer latitude (deg north) used when automatic detection fails.
+    const FALLBACK_LAT = 30
+    // Rough latitude per IANA zone, only used to pick a sensible default.
+    const LAT_TABLE = {
+      'Asia/Shanghai': 31.2,
+      'Asia/Chongqing': 29.6,
+      'Asia/Harbin': 45.8,
+      'Asia/Urumqi': 43.8,
+      'Asia/Hong_Kong': 22.3,
+      'Asia/Macau': 22.2,
+      'Asia/Taipei': 25,
+      'Asia/Tokyo': 35.7,
+      'Asia/Seoul': 37.6,
+      'Asia/Singapore': 1.35,
+      'Asia/Bangkok': 13.8,
+      'Asia/Kolkata': 22.6,
+      'Asia/Dubai': 25.2,
+      'Europe/London': 51.5,
+      'Europe/Paris': 48.9,
+      'Europe/Berlin': 52.5,
+      'Europe/Moscow': 55.8,
+      'America/New_York': 40.7,
+      'America/Chicago': 41.9,
+      'America/Denver': 39.7,
+      'America/Los_Angeles': 34.1,
+      'America/Vancouver': 49.3,
+      'America/Sao_Paulo': -23.6,
+      'Australia/Sydney': -33.9,
+      'Australia/Melbourne': -37.8,
+      'Pacific/Auckland': -36.8,
+    }
+    const MIN_W = 170
+    const MAX_W = 520
+    const MIN_H = 76
+    const MAX_H = 320
+    const COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/
+    const DEFAULTS = {
+      peakColor: '#f0a63c',
+      offColor: '#9aa4b2',
+      offLabel: 'standard',
+      glassDay: 0.3,
+      glassNight: 0.62,
+      blur: 14,
+      panelAlpha: 94,
+      toneMode: 'auto',
+      scaleLock: false,
+      lat: 'auto',
+    }
+
+    const ZH = {
+      title: '余额',
+      today: '今日',
+      bonus: '赠送',
+      peak: '峰',
+      standard: '平价',
+      valley: '谷',
+      soon: '即将切换',
+      loading: '正在读取余额…',
+      error: '余额暂不可达，点击重试',
+      signedOut: '未登录 DeepSeek 账号',
+      noKey: '未配置 API Key',
+      badKey: 'API Key 已失效',
+      settings: '外观设置',
+      peakColor: '高峰颜色',
+      offColor: '空闲颜色',
+      offName: '空闲显示为',
+      reset: '恢复默认位置与大小',
+      latitude: '纬度',
+      latAuto: '自动',
+      glassDay: '白天透明',
+      glassNight: '夜间透明',
+      panelAlpha: '面板透明',
+      hours: ' 小时',
+      minutes: ' 分',
+      blur: '模糊',
+      toneMode: '昼夜',
+      toneAuto: '自动',
+      toneDay: '白天',
+      toneNight: '夜间',
+      scaleMode: '尺寸',
+      scaleAuto: '自适应',
+      scaleLock: '固定',
+      dragHint: '拖动移动 · 右下角缩放 · 点击刷新',
+      hint:
+        'DeepSeek 峰谷定价（北京时间）：周一至周五 09:00–12:00、14:00–18:00 为高峰；其余时段（含周末与法定节假日）为空闲时段，价格是高峰的一半。',
+    }
+
+    const EN = {
+      title: 'Balance',
+      today: 'Today',
+      bonus: 'Bonus',
+      peak: 'Peak',
+      standard: 'Standard',
+      valley: 'Off-peak',
+      soon: 'Switching now',
+      loading: 'Reading balance…',
+      error: 'Balance unavailable — click to retry',
+      signedOut: 'DeepSeek account not signed in',
+      noKey: 'No API key configured',
+      badKey: 'API key rejected',
+      settings: 'Appearance',
+      peakColor: 'Peak colour',
+      offColor: 'Off-peak colour',
+      offName: 'Off-peak label',
+      reset: 'Reset position and size',
+      latitude: 'Latitude',
+      latAuto: 'Auto',
+      glassDay: 'Day opacity',
+      glassNight: 'Night opacity',
+      panelAlpha: 'Panel opacity',
+      hours: 'h',
+      minutes: 'm',
+      blur: 'Blur',
+      toneMode: 'Tone',
+      toneAuto: 'Auto',
+      toneDay: 'Day',
+      toneNight: 'Night',
+      scaleMode: 'Scale',
+      scaleAuto: 'Auto',
+      scaleLock: 'Fixed',
+      dragHint: 'Drag to move · resize from the corner · click to refresh',
+      hint:
+        'DeepSeek pricing (Beijing time): peak is Monday–Friday 09:00–12:00 and 14:00–18:00; every other instant, including weekends and public holidays, bills at the off-peak half price.',
+    }
+
+    const CSS = [
+      '.dshbs-card{position:fixed;left:14px;bottom:78px;z-index:2147483000;box-sizing:border-box;display:flex;flex-direction:column;',
+      'padding:9px 11px 8px;width:236px;border-radius:11px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 72%,transparent);',
+      'background-color:rgba(27,30,38,.5);',
+      'background-image:linear-gradient(168deg,rgba(255,255,255,var(--dshbs-sheen,.1)),rgba(255,255,255,0) 74%);',
+      'box-shadow:0 16px 42px rgba(0,0,0,.42),0 3px 10px rgba(0,0,0,.28),',
+      'inset 0 0 0 1px rgba(255,255,255,.10),inset 0 1px 0 rgba(255,255,255,.30),',
+      'inset 0 -16px 26px -22px rgba(255,255,255,.12);',
+      'backdrop-filter:blur(14px) saturate(1.45) brightness(1.04) contrast(1.02);-webkit-backdrop-filter:blur(14px) saturate(1.45) brightness(1.04) contrast(1.02);',
+      'color:var(--dsw-alias-label-primary);font-family:inherit;font-size:calc(11px * var(--dshbs-s,1));line-height:1.3;',
+      'pointer-events:auto;user-select:none;cursor:grab;overflow:visible;align-self:flex-start;flex:0 0 auto;height:auto;',
+      'max-height:calc(100vh - 20px);',
+      'opacity:.92;transition:opacity .18s ease,box-shadow .18s ease,border-color .18s ease;',
+      'animation:dshbs-in .18s ease-out backwards}',
+      '.dshbs-card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;',
+      'background:conic-gradient(from 208deg at 50% 50%,',
+      'rgba(255,255,255,.88) 0deg,rgba(186,224,255,.42) 34deg,rgba(255,255,255,.12) 78deg,',
+      'rgba(255,255,255,.06) 120deg,rgba(255,196,128,.34) 168deg,rgba(255,255,255,.08) 214deg,',
+      'rgba(206,178,255,.34) 262deg,rgba(255,255,255,.55) 312deg,rgba(255,255,255,.88) 360deg);',
+      '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;',
+      'mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;',
+      'pointer-events:none;opacity:.62}',
+      '.dshbs-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;',
+      'background:radial-gradient(118% 66% at 16% -14%,rgba(255,255,255,.34),rgba(255,255,255,.07) 46%,transparent 72%),',
+      'radial-gradient(88% 58% at 86% 122%,rgba(255,255,255,.16),transparent 72%);',
+      'mix-blend-mode:screen;opacity:calc(var(--dshbs-sheen,.1) * 1.9)}',
+      '.dshbs-glint{position:absolute;inset:0;border-radius:inherit;pointer-events:none;overflow:hidden}',
+      '.dshbs-glint::before{content:"";position:absolute;inset:0;border-radius:inherit;',
+      'background:linear-gradient(148deg,rgba(255,255,255,.32),rgba(255,255,255,.05) 24%,transparent 42%);',
+      'mix-blend-mode:plus-lighter;opacity:.5}',
+      '.dshbs-glint::after{content:"";position:absolute;left:12%;right:12%;bottom:-5px;height:13px;border-radius:999px;',
+      'background:radial-gradient(52% 100% at 50% 0,rgba(255,255,255,.18),transparent 72%);filter:blur(3px);opacity:.65}',
+      '.dshbs-card[data-tone="day"]{background-color:color-mix(in srgb,var(--dsw-alias-bg-overlay) 46%,transparent);',
+      'background-image:linear-gradient(168deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 78%);',
+      'border-color:color-mix(in srgb,var(--dsw-alias-border-l2) 68%,transparent);',
+      'box-shadow:0 10px 26px rgba(0,0,0,.14)}',
+      '.dshbs-card[data-tone="day"]:hover{box-shadow:0 12px 30px rgba(0,0,0,.18)}',
+      '.dshbs-card[data-tone="night"]{background-color:rgb(26,29,35);',
+      'background-image:linear-gradient(168deg,rgba(255,255,255,.05),rgba(255,255,255,.01) 60%,rgba(8,10,14,.35));',
+      'border-color:color-mix(in srgb,var(--dsw-alias-border-l1) 76%,transparent);',
+      'box-shadow:0 8px 22px rgba(0,0,0,.34)}',
+      '.dshbs-card:hover{opacity:1;border-color:color-mix(in srgb,var(--dsw-alias-border-l2) 78%,transparent);',
+      'box-shadow:0 10px 24px rgba(0,0,0,.28)}',
+      '.dshbs-card.dshbs-active{cursor:grabbing;opacity:1}',
+      '.dshbs-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}',
+      '.dshbs-top{display:flex;align-items:center;justify-content:space-between;gap:6px}',
+      '.dshbs-k{font-size:calc(9.5px * var(--dshbs-s,1));line-height:1;letter-spacing:.08em;color:var(--dsw-alias-label-tertiary);font-weight:500}',
+      '.dshbs-amount{display:inline-flex;align-items:center;gap:4px;font-size:calc(16px * var(--dshbs-s,1));line-height:1.1;font-weight:600;',
+      'letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-primary);white-space:nowrap}',
+      '.dshbs-sub{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-top:3px;',
+      'font-size:10px;line-height:1.2;color:var(--dsw-alias-label-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}',
+      '.dshbs-sub .dshbs-lab{color:var(--dsw-alias-label-tertiary);overflow:hidden;text-overflow:ellipsis}',
+      '.dshbs-sub .dshbs-err{color:var(--dsw-alias-state-warn-primary)}',
+      '.dshbs-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden;container-type:inline-size}',
+      '.dshbs-track{position:relative;height:clamp(4px,1.9cqw,7px);margin:clamp(9px,1.4cqw,14px) 0 clamp(8px,1.2cqw,12px);margin-top:auto;border-radius:999px;',
+      'background:linear-gradient(180deg,rgba(6,8,12,.55),rgba(6,8,12,.30));',
+      'box-shadow:inset 0 0 0 1px rgba(255,255,255,.055),inset 0 1px 1px rgba(0,0,0,.35);overflow:hidden}',
+      '.dshbs-track::before{content:"";position:absolute;inset:0;border-radius:inherit;',
+      'background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 1px,transparent 1px var(--dshbs-tick,25%));',
+      'opacity:.34}',
+      '.dshbs-fill{position:absolute;inset:0 auto 0 0;width:0;border-radius:999px;',
+      'background:linear-gradient(90deg,color-mix(in srgb,var(--dshbs-accent) 62%,transparent),var(--dshbs-accent));',
+      'box-shadow:0 0 8px color-mix(in srgb,var(--dshbs-accent) 40%,transparent),inset 0 0 0 .5px color-mix(in srgb,var(--dshbs-accent) 90%,white);',
+      'transition:width .6s cubic-bezier(.22,.61,.36,1)}',
+      '.dshbs-head{position:absolute;top:50%;width:clamp(5px,2.6cqw,9px);height:clamp(5px,2.6cqw,9px);',
+      'margin-left:calc(clamp(5px,2.6cqw,9px) / -2);margin-top:calc(clamp(5px,2.6cqw,9px) / -2);border-radius:999px;',
+      'background:var(--dshbs-accent);box-shadow:0 0 0 1.5px rgba(255,255,255,.16),0 0 8px color-mix(in srgb,var(--dshbs-accent) 70%,transparent);',
+      'transition:left .6s cubic-bezier(.22,.61,.36,1)}',
+      '.dshbs-arrow{flex:none;display:inline-flex;align-items:center;color:var(--dshbs-next);opacity:.78}','.dshbs-arrow svg{width:calc(9px * var(--dshbs-s,1));height:calc(9px * var(--dshbs-s,1))}',
+      '.dshbs-badge.dshbs-badge-next{color:var(--dshbs-next);background:color-mix(in srgb,var(--dshbs-next) 9%,transparent);',
+      'border-color:color-mix(in srgb,var(--dshbs-next) 32%,transparent);opacity:.95}',
+      '.dshbs-foot{display:flex;align-items:center;gap:calc(4px * var(--dshbs-s,1));flex-wrap:nowrap;font-size:calc(10.5px * var(--dshbs-s,1));line-height:1.2;',
+      'color:var(--dsw-alias-label-secondary);min-height:calc(14px * var(--dshbs-s,1));padding-right:0}',
+      '.dshbs-sky{flex:none;margin-left:auto;display:inline-flex;align-items:center;justify-content:center;',
+      'width:calc(19px * var(--dshbs-s,1));height:calc(19px * var(--dshbs-s,1));margin:0 0 calc(-1px * var(--dshbs-s,1)) auto;padding:0;border:0;background:transparent;flex:0 0 auto;',
+      'cursor:pointer;opacity:.95;filter:drop-shadow(0 0 3px rgba(150,175,210,.28));transition:opacity .15s ease,transform .15s ease}',
+      '.dshbs-sky:hover{opacity:1;transform:scale(1.06)}',
+      '.dshbs-sky:active{transform:scale(.94)}',
+      '.dshbs-sky svg{display:block;width:100%;height:100%}',
+      '.dshbs-dot{flex:none;width:calc(5px * var(--dshbs-s,1));height:calc(5px * var(--dshbs-s,1));border-radius:999px;background:var(--dshbs-accent)}',
+      '.dshbs-badge{flex:none;font-size:calc(9.5px * var(--dshbs-s,1));font-weight:600;line-height:1;letter-spacing:.02em;padding:calc(2.5px * var(--dshbs-s,1)) calc(6px * var(--dshbs-s,1));border-radius:999px;white-space:nowrap;',
+      'color:var(--dshbs-accent);background:color-mix(in srgb,var(--dshbs-accent) 13%,transparent);',
+      'border:1px solid color-mix(in srgb,var(--dshbs-accent) 30%,transparent)}',
+      '.dshbs-cd{font-family:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Menlo,monospace;',
+      'font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;letter-spacing:.045em;',
+      'font-size:calc(10.5px * var(--dshbs-s,1));letter-spacing:0;margin-left:calc(-1px * var(--dshbs-s,1));color:var(--dshbs-accent);opacity:.95}','.dshbs-cd.dshbs-err{color:var(--dsw-alias-state-error-primary);opacity:.9}',
+      '.dshbs-meta{color:var(--dshbs-accent);opacity:.82}',
+      '.dshbs-inlen{margin-left:calc(3px * var(--dshbs-s,1));font-size:calc(8.8px * var(--dshbs-s,1));font-weight:500;',
+      'opacity:.66;letter-spacing:0}',
+      '.dshbs-next{color:var(--dshbs-next);white-space:nowrap}',
+      '.dshbs-resize{position:absolute;right:0;bottom:0;width:11px;height:11px;cursor:nwse-resize;opacity:.28;',
+      'transition:opacity .15s ease;border-radius:0 0 11px 0;',
+      'background:linear-gradient(135deg,transparent 0 56%,currentColor 56% 62%,transparent 62% 72%,currentColor 72% 78%,transparent 78%);',
+      'color:var(--dsw-alias-label-tertiary)}',
+      '.dshbs-card:hover .dshbs-resize,.dshbs-card.dshbs-active .dshbs-resize{opacity:.6}',
+      '.dshbs-panel{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:8px;',
+      'border-top:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 62%,transparent);',
+      'cursor:default;font-size:10.5px}',
+      '.dshbs-panel.dshbs-above,.dshbs-panel.dshbs-below{position:static}',
+      '.dshbs-panel.dshbs-side{position:absolute;left:calc(100% + 8px);bottom:0;top:auto;width:206px;margin:0;padding:10px 12px;max-height:calc(100vh - 120px);overflow:auto;',
+      'border-radius:12px;border:1px solid color-mix(in srgb,var(--dsw-alias-border-l2) 62%,transparent);',
+      'background:linear-gradient(180deg,rgba(41,45,55,.99),rgba(23,26,33,.99));',
+      'backdrop-filter:blur(20px) saturate(1.4) brightness(.96);-webkit-backdrop-filter:blur(20px) saturate(1.4) brightness(.96);',
+      'box-shadow:0 14px 34px rgba(0,0,0,.46),0 2px 8px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.10)}',
+      '.dshbs-row{display:flex;align-items:center;justify-content:space-between;gap:8px}',
+      '.dshbs-pl{color:var(--dsw-alias-label-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.dshbs-color{width:24px;height:16px;padding:0;border:1px solid var(--dsw-alias-border-l1);border-radius:4px;',
+      'background:transparent;cursor:pointer}',
+      '.dshbs-seg{display:inline-flex;border:1px solid var(--dsw-alias-border-l1);border-radius:6px;overflow:hidden}',
+      '.dshbs-seg button{border:0;background:transparent;color:var(--dsw-alias-label-secondary);font-size:10px;',
+      'padding:3px 7px;cursor:pointer;line-height:1.2}',
+      '.dshbs-seg button.dshbs-on{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 22%,transparent);',
+      'color:var(--dsw-alias-label-primary)}',
+      '.dshbs-lat{flex:none;display:inline-flex;align-items:center;gap:6px}',
+      '.dshbs-range{width:92px;height:3px;-webkit-appearance:none;appearance:none;border-radius:999px;',
+      'background:color-mix(in srgb,var(--dsw-alias-label-primary) 22%,transparent);outline:none;cursor:pointer}',
+      '.dshbs-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:9px;height:9px;border-radius:999px;',
+      'background:var(--dsw-alias-label-primary);box-shadow:0 1px 2px rgba(0,0,0,.45)}',
+      '.dshbs-range::-moz-range-thumb{width:9px;height:9px;border:0;border-radius:999px;background:var(--dsw-alias-label-primary)}',
+      '.dshbs-range-s{width:74px}',
+      '.dshbs-mini{border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-tertiary);',
+      'border-radius:5px;font-size:9px;padding:2px 5px;cursor:pointer;line-height:1.15}',
+      '.dshbs-mini.dshbs-on{color:var(--dsw-alias-label-primary);',
+      'border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 45%,transparent);',
+      'background:color-mix(in srgb,var(--dsw-alias-brand-primary) 16%,transparent)}',
+      '.dshbs-btn{border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);',
+      'border-radius:6px;font-size:10px;padding:3px 8px;cursor:pointer;line-height:1.2}',
+      '.dshbs-btn:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}',
+      '@keyframes dshbs-in{from{opacity:0;transform:translateY(4px)}to{opacity:.88;transform:none}}',
+      '@media (prefers-reduced-motion:reduce){.dshbs-card{animation:none;transition:none}.dshbs-fill{transition:none}}',
+    ].join('')
+
+    // Manifest client modules own their stylesheet: the frame does not expose the
+    // dynamic-half `styles` builtin here, so manage one tagged <style> element.
+    // A shell "rebuild" can keep the previous document alive, so drop stale tags
+    // carrying an older build's CSS instead of trusting the first one found.
+    if (typeof document !== 'undefined' && document.head) {
+      const stale = document.querySelectorAll(STYLE_TAG)
+      for (let index = 0; index < stale.length; index += 1) stale[index].remove()
+      const tag = document.createElement('style')
+      tag.dataset.plugin = 'balance-sticker'
+      tag.dataset.pluginCss = 'balance-sticker'
+      tag.dataset.pluginRev = CLIENT_REV
+      tag.textContent = CSS
+      document.head.appendChild(tag)
+    }
+
+    function isEnglishUI() {
+      try {
+        const lang =
+          (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) ||
+          (typeof navigator !== 'undefined' && navigator.language) ||
+          ''
+        return /^en(-|$)/i.test(String(lang))
+      } catch (error) {
+        return false
+      }
+    }
+
+    function translate(key) {
+      const dict = isEnglishUI() ? EN : ZH
+      return dict[key] || key
+    }
+
+    function hostRouteUrl(path) {
+      const base =
+        typeof document !== 'undefined' && typeof document.baseURI === 'string' && document.baseURI
+          ? document.baseURI
+          : ''
+      if (!base) return path
+      try {
+        return new URL(String(path).replace(/^\/+/, ''), base).href
+      } catch (error) {
+        return path
+      }
+    }
+
+    function clampNumber(value, min, max) {
+      const number = Number(value)
+      if (!isFinite(number)) return null
+      return Math.min(max, Math.max(min, Math.round(number)))
+    }
+
+    function formatMoney(value, currency) {
+      const number = Number(value)
+      if (!isFinite(number)) return '—'
+      const symbol = currency === 'USD' ? '$' : '¥'
+      const parts = Math.abs(number).toFixed(2).split('.')
+      const grouped = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+      return (number < 0 ? '-' : '') + symbol + grouped + '.' + parts[1]
+    }
+
+    // Beijing clock label (HH:MM) for the current pricing window edges.
+    function formatBeijingHHMM(sec) {
+      const number = Number(sec)
+      if (!isFinite(number)) return ''
+      const at = new Date(number * 1000 + 8 * 3600 * 1000)
+      return String(at.getUTCHours()).padStart(2, '0') + ':' + String(at.getUTCMinutes()).padStart(2, '0')
+    }
+
+    function formatClock(remainingMs) {
+      if (!isFinite(remainingMs)) return ''
+      const total = Math.max(0, Math.ceil(remainingMs / 1000))
+      const pad = (value) => String(value).padStart(2, '0')
+      const hour = Math.floor(total / 3600)
+      const minute = Math.floor((total % 3600) / 60)
+      const second = total % 60
+      return hour > 0 ? hour + ':' + pad(minute) + ':' + pad(second) : pad(minute) + ':' + pad(second)
+    }
+
+    // Local wall clock decides the sky: 06:00–18:00 is day, otherwise night.
+    function isDaytime(nowMs) {
+      const hour = new Date(nowMs).getHours()
+      return hour >= 6 && hour < 18
+    }
+
+    // Lunation phase 0..1 from the synodic month (0 = new, .5 = full).
+    function moonPhaseFraction(nowMs) {
+      const synodic = 29.530588853
+      const julianDay = nowMs / 86400000 + 2440587.5
+      const age = (((julianDay - 2451550.1) % synodic) + synodic) % synodic
+      return age / synodic
+    }
+
+    const DEG = Math.PI / 180
+
+    function julianDayOf(nowMs) {
+      return nowMs / 86400000 + 2440587.5
+    }
+
+    function sunLongitude(jd) {
+      const T = (jd - 2451545) / 36525
+      const L0 = 280.46646 + 36000.76983 * T
+      const M = 357.52911 + 35999.05029 * T
+      const C = 1.914602 * Math.sin(M * DEG) + 0.019993 * Math.sin(2 * M * DEG)
+      return (L0 + C) * DEG
+    }
+
+    function moonLongitude(jd) {
+      const T = (jd - 2451545) / 36525
+      const L = 218.3164477 + 481267.88123421 * T
+      const D = 297.8501921 + 445267.1114034 * T
+      const Mp = 134.9633964 + 477198.8675055 * T
+      return (
+        (L + 6.289 * Math.sin(Mp * DEG) - 1.274 * Math.sin((2 * D - Mp) * DEG) + 0.658 * Math.sin(2 * D * DEG)) *
+        DEG
+      )
+    }
+
+    function obliquityOf(jd) {
+      return (23.439291 - 0.0000004 * (jd - 2451545)) * DEG
+    }
+
+    function toEquatorial(lambda, eps) {
+      return {
+        ra: Math.atan2(Math.cos(eps) * Math.sin(lambda), Math.cos(lambda)),
+        dec: Math.asin(Math.sin(eps) * Math.sin(lambda)),
+      }
+    }
+
+    // Estimated observer longitude from the machine's UTC offset (deg east).
+    function observerLongitude() {
+      try {
+        return -new Date().getTimezoneOffset() / 4
+      } catch (error) {
+        return 120
+      }
+    }
+
+    // Sun altitude drives the day -> night glass fade; the bright-limb angle plus the
+    // parallactic angle gives how the lit side actually leans above the horizon.
+    function skyGeometry(nowMs, latDeg, mode) {
+      const jd = julianDayOf(nowMs)
+      const eps = obliquityOf(jd)
+      const sun = toEquatorial(sunLongitude(jd), eps)
+      const moon = toEquatorial(moonLongitude(jd), eps)
+      const phi = latDeg * DEG
+      const lon = observerLongitude() * DEG
+      const gmst = (280.46061837 + 360.98564736629 * (jd - 2451545)) * DEG
+      const sunHour = gmst + lon - sun.ra
+      const altitude = Math.asin(
+        Math.sin(phi) * Math.sin(sun.dec) + Math.cos(phi) * Math.cos(sun.dec) * Math.cos(sunHour),
+      ) / DEG
+      let tone = Math.max(0, Math.min(1, (6 - altitude) / 12))
+      if (mode === 'day') tone = 0
+      else if (mode === 'night') tone = 1
+      const moonHour = gmst + lon - moon.ra
+      const dRa = moon.ra - sun.ra
+      const chi = Math.atan2(
+        Math.cos(sun.dec) * Math.sin(dRa),
+        Math.sin(sun.dec) * Math.cos(moon.dec) - Math.cos(sun.dec) * Math.sin(moon.dec) * Math.cos(dRa),
+      )
+      const parallactic = Math.atan2(
+        Math.sin(moonHour),
+        Math.tan(phi) * Math.cos(moon.dec) - Math.sin(phi) * Math.cos(moonHour),
+      )
+      return {
+        phase: moonPhaseFraction(nowMs),
+        altitude: altitude,
+        tone: tone,
+        tilt: (chi + parallactic) / DEG,
+        day: altitude > 0,
+      }
+    }
+
+    function mixNumber(from, to, ratio) {
+      return from + (to - from) * Math.max(0, Math.min(1, ratio))
+    }
+
+    // Best-effort observer latitude from the browser time zone, used only when the
+    // user has not pinned one in the appearance panel.
+    function detectLatitude() {
+      try {
+        if (typeof Intl === 'undefined' || !Intl.DateTimeFormat) return FALLBACK_LAT
+        const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+        if (zone && Object.prototype.hasOwnProperty.call(LAT_TABLE, zone)) return LAT_TABLE[zone]
+        // Fall back to the zone offset as a very rough proxy (offset hours × 3.5).
+        const offset = -new Date().getTimezoneOffset() / 60
+        return Math.max(-60, Math.min(60, Math.round(offset * 3.5)))
+      } catch (error) {
+        return FALLBACK_LAT
+      }
+    }
+
+    function resolveLatitude(prefs) {
+      const pinned = prefs && prefs.lat
+      if (typeof pinned === 'number' && isFinite(pinned)) return pinned
+      return detectLatitude()
+    }
+
+    // Day glass is milky white; night glass borrows the deep indigo of a night sky.
+    const TINT_DAY = [238, 242, 249]
+    const TINT_NIGHT = [40, 45, 74]
+
+    function mixRgb(day, night, ratio) {
+      const t = Math.max(0, Math.min(1, ratio))
+      return [
+        Math.round(day[0] + (night[0] - day[0]) * t),
+        Math.round(day[1] + (night[1] - day[1]) * t),
+        Math.round(day[2] + (night[2] - day[2]) * t),
+      ]
+    }
+
+
+    const PEAK_HOURS = [
+      [9, 12],
+      [14, 18],
+    ]
+    const WEEKEND_VALLEY_FROM_SEC = Math.floor(Date.UTC(2026, 7, 22, 16, 0, 0) / 1000)
+    const HOLIDAY_VALLEY = {
+      '2026-01-01': 1, '2026-01-02': 1, '2026-01-03': 1,
+      '2026-02-15': 1, '2026-02-16': 1, '2026-02-17': 1, '2026-02-18': 1, '2026-02-19': 1,
+      '2026-02-20': 1, '2026-02-21': 1, '2026-02-22': 1, '2026-02-23': 1,
+      '2026-04-04': 1, '2026-04-05': 1, '2026-04-06': 1,
+      '2026-05-01': 1, '2026-05-02': 1, '2026-05-03': 1, '2026-05-04': 1, '2026-05-05': 1,
+      '2026-06-19': 1, '2026-06-20': 1, '2026-06-21': 1,
+      '2026-09-25': 1, '2026-09-26': 1, '2026-09-27': 1,
+      '2026-10-01': 1, '2026-10-02': 1, '2026-10-03': 1, '2026-10-04': 1, '2026-10-05': 1,
+      '2026-10-06': 1, '2026-10-07': 1,
+    }
+    const HOLIDAY_VALLEY_FROM_SEC = Math.floor(Date.UTC(2026, 8, 18, 16, 0, 0) / 1000)
+
+    function beijingView(timeMs) {
+      const shifted = new Date(Number(timeMs) + 8 * 3600 * 1000)
+      return {
+        key: shifted.toISOString().slice(0, 10),
+        dow: shifted.getUTCDay(),
+        hour: shifted.getUTCHours(),
+      }
+    }
+
+    function isPeakAt(timeSec) {
+      const seconds = Number(timeSec)
+      if (!isFinite(seconds)) return false
+      const timeMs = seconds * 1000
+      const view = beijingView(timeMs)
+      if (seconds >= WEEKEND_VALLEY_FROM_SEC && (view.dow === 0 || view.dow === 6)) return false
+      if (seconds >= HOLIDAY_VALLEY_FROM_SEC && HOLIDAY_VALLEY[view.key]) return false
+      for (let i = 0; i < PEAK_HOURS.length; i += 1) {
+        const range = PEAK_HOURS[i]
+        if (view.hour >= range[0] && view.hour < range[1]) return true
+      }
+      return false
+    }
+
+    function nextPeakChangeAtSec(timeSec) {
+      const seconds = Number(timeSec)
+      if (!isFinite(seconds)) return null
+      const current = isPeakAt(seconds)
+      const dayZero = Math.floor((seconds + 8 * 3600) / 86400) * 86400
+      const edges = [0, 9, 12, 14, 18]
+      for (let day = 0; day <= 12; day += 1) {
+        for (let i = 0; i < edges.length; i += 1) {
+          const candidate = dayZero + day * 86400 + edges[i] * 3600 - 8 * 3600
+          if (candidate <= seconds + 1) continue
+          if (isPeakAt(candidate) !== current) return candidate
+        }
+      }
+      return null
+    }
+    let iconSeq = 0
+
+    // Flat-shaded but physically plausible sky glyphs: a lit sphere whose terminator
+    // follows the real phase, with grazing-light falloff so it reads as a rendered disc
+    // rather than a pie chart.
+    function sunIcon(size) {
+      iconSeq += 1
+      const uid = 'dshbs-sun' + iconSeq
+      return h(
+        'svg',
+        {
+          width: size,
+          height: size,
+          viewBox: '0 0 24 24',
+          'aria-hidden': 'true',
+          focusable: 'false',
+        },
+        h(
+          'defs',
+          null,
+          h(
+            'radialGradient',
+            { id: uid + '-bloom', cx: '50%', cy: '50%', r: '50%' },
+            h('stop', { offset: '0%', stopColor: '#fff9e6', stopOpacity: '0.62' }),
+            h('stop', { offset: '34%', stopColor: '#ffe6ae', stopOpacity: '0.40' }),
+            h('stop', { offset: '62%', stopColor: '#ffc871', stopOpacity: '0.17' }),
+            h('stop', { offset: '84%', stopColor: '#ffa63f', stopOpacity: '0.06' }),
+            h('stop', { offset: '100%', stopColor: '#ff9326', stopOpacity: '0' }),
+          ),
+          h(
+            'radialGradient',
+            { id: uid + '-flare', cx: '50%', cy: '50%', r: '50%' },
+            h('stop', { offset: '0%', stopColor: '#ffffff', stopOpacity: '0.95' }),
+            h('stop', { offset: '62%', stopColor: '#fff8e4', stopOpacity: '0.42' }),
+            h('stop', { offset: '100%', stopColor: '#ffffff', stopOpacity: '0' }),
+          ),
+          h(
+            'radialGradient',
+            { id: uid + '-core', cx: '47%', cy: '45%', r: '60%' },
+            h('stop', { offset: '0%', stopColor: '#ffffff' }),
+            h('stop', { offset: '58%', stopColor: '#fffdf4' }),
+            h('stop', { offset: '84%', stopColor: '#fff2cd' }),
+            h('stop', { offset: '100%', stopColor: '#ffe3a8' }),
+          ),
+        ),
+        h('circle', { cx: 12, cy: 12, r: 11.6, fill: 'url(#' + uid + '-bloom)' }),
+        h('circle', { cx: 12, cy: 12, r: 7.6, fill: 'url(#' + uid + '-flare)', opacity: '0.5' }),
+        h('circle', { cx: 12, cy: 12, r: 5.5, fill: 'url(#' + uid + '-core)' }),
+        h('circle', {
+          cx: 12,
+          cy: 12,
+          r: 5.5,
+          fill: 'none',
+          stroke: '#ffffff',
+          strokeOpacity: '0.38',
+          strokeWidth: '0.5',
+        }),
+      )
+    }
+
+    // Photo texture: FullMoon2010 (Gregory H. Revera, CC BY-SA 3.0), downscaled to 128 px.
+    const MOON_TEX =
+      'data:image/png;base64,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'
+    function normalizeAngle(deg) {
+      return ((deg % 360) + 360) % 360
+    }
+
+    function moonIcon(size, phase, tiltDeg) {
+      iconSeq += 1
+      const uid = 'dshbs-moon' + iconSeq
+      const c = 12
+      const radius = 9.3
+      const cos = Math.cos(2 * Math.PI * phase)
+      const waxing = phase < 0.5
+      const terminal = Math.abs(cos) * radius
+      const rotation = normalizeAngle((typeof tiltDeg === 'number' ? tiltDeg : waxing ? 90 : 270) - (waxing ? 90 : 270))
+      const limbSweep = waxing ? 1 : 0
+      // Terminator sweep: opposite the limb on the crescent side, same on the gibbous side.
+      const returnSweep = cos < 0 ? limbSweep : 1 - limbSweep
+      const lit =
+        'M ' + c + ' ' + (c - radius) +
+        ' A ' + radius + ' ' + radius + ' 0 0 ' + limbSweep + ' ' + c + ' ' + (c + radius) +
+        ' A ' + terminal + ' ' + radius + ' 0 0 ' + returnSweep + ' ' + c + ' ' + (c - radius) + ' Z'
+      const halo = h('circle', { cx: c, cy: c, r: 11.3, fill: 'url(#' + uid + '-halo)' })
+      const darkDisc = h('circle', {
+        cx: c,
+        cy: c,
+        r: radius,
+        fill: 'rgba(104,116,134,0.16)',
+        stroke: 'rgba(255,255,255,0.1)',
+        strokeWidth: '0.5',
+      })
+      // Grazing light: transparent at the sun-side limb, dimming towards the terminator.
+      const shade = h('rect', {
+        x: 0,
+        y: 0,
+        width: 24,
+        height: 24,
+        fill: 'url(#' + uid + '-shade)',
+      })
+      return h(
+        'svg',
+        {
+          width: size,
+          height: size,
+          viewBox: '0 0 24 24',
+          'aria-hidden': 'true',
+          focusable: 'false',
+        },
+        h(
+          'defs',
+          null,
+          h(
+            'radialGradient',
+            { id: uid + '-halo', cx: '50%', cy: '50%', r: '50%' },
+            h('stop', { offset: '54%', stopColor: '#dfe9ff', stopOpacity: '0.18' }),
+            h('stop', { offset: '100%', stopColor: '#dfe9ff', stopOpacity: '0' }),
+          ),
+          h(
+            'linearGradient',
+            {
+              id: uid + '-shade',
+              x1: waxing ? '1' : '0',
+              y1: '0',
+              x2: waxing ? '0' : '1',
+              y2: '0',
+            },
+            h('stop', { offset: '0%', stopColor: '#0b0f17', stopOpacity: '0' }),
+            h('stop', { offset: '62%', stopColor: '#0b0f17', stopOpacity: '0.02' }),
+            h('stop', { offset: '100%', stopColor: '#0b0f17', stopOpacity: '0.12' }),
+          ),
+          h(
+            'filter',
+            { id: uid + '-edge', x: '-10%', y: '-10%', width: '120%', height: '120%' },
+            h('feGaussianBlur', { stdDeviation: '0.22' }),
+          ),
+          h(
+            'mask',
+            { id: uid + '-lit', maskUnits: 'userSpaceOnUse', x: '0', y: '0', width: '24', height: '24' },
+            h('path', { d: lit, fill: '#ffffff', filter: 'url(#' + uid + '-edge)' }),
+          ),
+          h('clipPath', { id: uid + '-disc' }, h('circle', { cx: c, cy: c, r: radius })),
+        ),
+        halo,
+        darkDisc,
+        h(
+          'g',
+          { transform: 'rotate(' + rotation + ' 12 12)' },
+          h(
+            'g',
+            { mask: 'url(#' + uid + '-lit)' },
+            h('image', {
+              href: MOON_TEX,
+              x: '2.0',
+              y: '2.0',
+              width: '20',
+              height: '20',
+              preserveAspectRatio: 'xMidYMid slice',
+              clipPath: 'url(#' + uid + '-disc)',
+            }),
+            shade,
+            h('circle', {
+              cx: c,
+              cy: c,
+              r: radius - 0.18,
+              fill: 'none',
+              stroke: 'rgba(255,255,255,0.34)',
+              strokeWidth: '0.3',
+            }),
+          ),
+        ),
+      )
+    }
+
+    function normalizePrefs(raw) {
+      const source = raw && typeof raw === 'object' ? raw : {}
+      const prefs = { peakColor: DEFAULTS.peakColor, offColor: DEFAULTS.offColor, offLabel: DEFAULTS.offLabel }
+      prefs.glassDay = DEFAULTS.glassDay
+      prefs.glassNight = DEFAULTS.glassNight
+      prefs.blur = DEFAULTS.blur
+      prefs.toneMode = DEFAULTS.toneMode
+      prefs.scaleLock = DEFAULTS.scaleLock
+      const glassDay = clampNumber(Number(source.glassDay) * 100, 12, 88)
+      const glassNight = clampNumber(Number(source.glassNight) * 100, 24, 96)
+      const blur = clampNumber(source.blur, 0, 30)
+      if (glassDay !== null) prefs.glassDay = glassDay / 100
+      if (glassNight !== null) prefs.glassNight = glassNight / 100
+      if (blur !== null) prefs.blur = blur
+      const panelAlpha = clampNumber(source.panelAlpha, 20, 100)
+      if (panelAlpha !== null) prefs.panelAlpha = panelAlpha
+      prefs.scaleLock = source.scaleLock === true
+      if (source.toneMode === 'auto' || source.toneMode === 'day' || source.toneMode === 'night') {
+        prefs.toneMode = source.toneMode
+      }
+      prefs.lat = 'auto'
+      if (source.lat === 'auto' || source.lat === null) {
+        prefs.lat = 'auto'
+      } else {
+        const lat = clampNumber(Number(source.lat), -60, 60)
+        if (lat !== null) prefs.lat = lat
+      }
+      if (COLOR_PATTERN.test(String(source.peakColor || ''))) prefs.peakColor = String(source.peakColor).toLowerCase()
+      if (COLOR_PATTERN.test(String(source.offColor || ''))) prefs.offColor = String(source.offColor).toLowerCase()
+      if (source.offLabel === 'standard' || source.offLabel === 'valley') prefs.offLabel = source.offLabel
+      const x = clampNumber(source.x, -8000, 16000)
+      const y = clampNumber(source.y, -8000, 16000)
+      const w = clampNumber(source.w, MIN_W, MAX_W)
+      const height = clampNumber(source.h, MIN_H, MAX_H)
+      if (x !== null) prefs.x = x
+      if (y !== null) prefs.y = y
+      if (w !== null) prefs.w = w
+      if (height !== null) prefs.h = height
+      return prefs
+    }
+
+    function readHostPrefs() {
+      return fetch(hostRouteUrl(PREFS_ROUTE), { method: 'GET', cache: 'no-store', credentials: 'same-origin' })
+        .then(function (response) {
+          if (!response.ok) return {}
+          return response.json()
+        })
+        .then(function (data) {
+          return data && typeof data === 'object' && data.prefs ? data.prefs : {}
+        })
+        .catch(function () {
+          return {}
+        })
+    }
+
+    function readLocalPrefs() {
+      try {
+        const raw = window.localStorage.getItem(PREFS_KEY)
+        if (!raw) return null
+        const parsed = JSON.parse(raw)
+        return parsed && typeof parsed === 'object' ? parsed : null
+      } catch (error) {
+        return null
+      }
+    }
+
+    function writeLocalPrefs(prefs) {
+      try {
+        window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs))
+      } catch (error) {
+        // Private mode or a full quota: the card still keeps its position this session.
+      }
+    }
+
+    // The desktop shell answers dsh-app:// writes with 405; once that happens stop
+    // hammering the Host file and keep everything in localStorage.
+    let hostPrefsOk = true
+
+    function readPrefs() {
+      const local = readLocalPrefs()
+      if (local) return Promise.resolve(local)
+      if (!hostPrefsOk) return Promise.resolve({})
+      return readHostPrefs().then(function (host) {
+        return host && Object.keys(host).length > 0 ? host : {}
+      })
+    }
+
+    function writePrefs(prefs) {
+      writeLocalPrefs(prefs)
+      if (!hostPrefsOk) return
+      try {
+        fetch(hostRouteUrl(PREFS_ROUTE), {
+          method: 'PUT',
+          cache: 'no-store',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(prefs),
+        }).then(function (response) {
+          if (!response || !response.ok) hostPrefsOk = false
+        }).catch(function () { hostPrefsOk = false })
+      } catch (error) {
+        // Persisting to the Host is best effort; localStorage already holds it.
+      }
+    }
+
+    function readSnapshot(force) {
+      const query = force ? '?force=1' : ''
+      return fetch(hostRouteUrl(ROUTE) + query, { method: 'GET', cache: 'no-store', credentials: 'same-origin' })
+        .then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status)
+          return response.json()
+        })
+        .then(function (data) {
+          return { data: data && typeof data === 'object' ? data : null, error: null }
+        })
+        .catch(function (error) {
+          return { data: null, error: String((error && error.message) || error) }
+        })
+    }
+
+    function Sticker() {
+      const [prefs, setPrefs] = React.useState(null)
+      const [snapshot, setSnapshot] = React.useState(null)
+      const [failure, setFailure] = React.useState(null)
+      const [loading, setLoading] = React.useState(true)
+      const [nowMs, setNowMs] = React.useState(function () {
+        return Date.now()
+      })
+      const [panelOpen, setPanelOpen] = React.useState(false)
+      const [activeDrag, setActiveDrag] = React.useState('')
+      const [viewport, setViewport] = React.useState(function () {
+        return {
+          w: typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280,
+          h: typeof window !== 'undefined' && window.innerHeight ? window.innerHeight : 800,
+        }
+      })
+      const alive = React.useRef(true)
+      const inflight = React.useRef(false)
+      const lastLoadAt = React.useRef(0)
+      const prefsRef = React.useRef(null)
+      const drag = React.useRef(null)
+      const saveTimer = React.useRef(0)
+      const suppressClick = React.useRef(false)
+
+      const effective = prefs || DEFAULTS
+
+      React.useEffect(
+        function () {
+          prefsRef.current = effective
+        },
+        [effective],
+      )
+
+      const load = React.useCallback(function (force) {
+        if (inflight.current) return
+        inflight.current = true
+        lastLoadAt.current = Date.now()
+        setLoading(true)
+        readSnapshot(force).then(function (result) {
+          inflight.current = false
+          if (!alive.current) return
+          setLoading(false)
+          if (result.data) {
+            setSnapshot(result.data)
+            setFailure(result.data.ok === false ? result.data.code || 'ERROR' : null)
+          } else {
+            setFailure(result.error || 'NETWORK')
+          }
+        })
+      }, [])
+
+      function scheduleSave() {
+        if (typeof window === 'undefined' || typeof window.setTimeout !== 'function') return
+        window.clearTimeout(saveTimer.current)
+        saveTimer.current = window.setTimeout(function () {
+          if (prefsRef.current) writePrefs(prefsRef.current)
+        }, 350)
+      }
+
+      function beginPointer(event, mode) {
+        if (event.button !== 0) return
+        if (mode === 'move') {
+          const target = event.target
+          if (target && target.closest && target.closest('[data-dshbs-static]')) return
+        }
+        event.preventDefault()
+        const node = event.currentTarget
+        const rect = node.getBoundingClientRect()
+        const base = prefsRef.current || DEFAULTS
+        drag.current = {
+          mode: mode,
+          pointerX: event.clientX,
+          pointerY: event.clientY,
+          moved: false,
+          x: base.x === undefined ? rect.left : base.x,
+          y: base.y === undefined ? rect.top : base.y,
+          w: base.w === undefined ? rect.width : base.w,
+          h: base.h === undefined ? rect.height : base.h,
+        }
+        setActiveDrag(mode)
+        window.addEventListener('pointermove', onPointerMove)
+        window.addEventListener('pointerup', endPointer)
+        window.addEventListener('pointercancel', endPointer)
+      }
+
+      function onPointerMove(event) {
+        const start = drag.current
+        if (!start) return
+        const deltaX = event.clientX - start.pointerX
+        const deltaY = event.clientY - start.pointerY
+        if (Math.abs(deltaX) + Math.abs(deltaY) > 3) start.moved = true
+        const viewWidth = window.innerWidth || 1280
+        const viewHeight = window.innerHeight || 800
+        if (start.mode === 'move') {
+          const nextX = Math.min(Math.max(start.x + deltaX, 60 - start.w), viewWidth - 60)
+          const nextY = Math.min(Math.max(start.y + deltaY, 4), viewHeight - 46)
+          setPrefs(function (current) {
+            return Object.assign({}, current || DEFAULTS, { x: Math.round(nextX), y: Math.round(nextY) })
+          })
+          return
+        }
+        const nextW = Math.min(Math.max(start.w + deltaX, MIN_W), Math.min(MAX_W, viewWidth - 40))
+        const nextH = Math.min(Math.max(start.h + deltaY, MIN_H), Math.min(MAX_H, viewHeight - 80))
+        setPrefs(function (current) {
+          return Object.assign({}, current || DEFAULTS, { w: Math.round(nextW), h: Math.round(nextH) })
+        })
+      }
+
+      function endPointer() {
+        window.removeEventListener('pointermove', onPointerMove)
+        window.removeEventListener('pointerup', endPointer)
+        window.removeEventListener('pointercancel', endPointer)
+        const finished = drag.current
+        drag.current = null
+        suppressClick.current = Boolean(finished && finished.moved)
+        setActiveDrag('')
+        scheduleSave()
+      }
+
+      function updatePrefs(patch) {
+        setPrefs(function (current) {
+          return Object.assign({}, current || DEFAULTS, patch)
+        })
+        scheduleSave()
+      }
+
+      React.useEffect(function () {
+        alive.current = true
+        readPrefs().then(function (raw) {
+          if (!alive.current) return
+          setPrefs(normalizePrefs(raw))
+        })
+        load(false)
+        const poll = setInterval(function () {
+          load(false)
+        }, POLL_MS)
+        const tick = setInterval(function () {
+          setNowMs(Date.now())
+        }, 1000)
+        const onVisible = function () {
+          if (typeof document !== 'undefined' && document.visibilityState === 'visible') load(false)
+        }
+        const onResize = function () {
+          setViewport({
+            w: window.innerWidth || 1280,
+            h: window.innerHeight || 800,
+          })
+        }
+        if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible)
+        if (typeof window !== 'undefined') window.addEventListener('resize', onResize)
+        return function () {
+          alive.current = false
+          clearInterval(poll)
+          clearInterval(tick)
+          if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible)
+          if (typeof window !== 'undefined') window.removeEventListener('resize', onResize)
+        }
+      }, [load])
+
+      const t = translate
+      const ready = Boolean(snapshot && snapshot.ok)
+      const peak = snapshot && snapshot.peak ? snapshot.peak : null
+      const peakNow = Boolean(peak && peak.peak)
+      const startSec = peak && typeof peak.startSec === 'number' ? peak.startSec : null
+      const endSec = peak && typeof peak.endSec === 'number' ? peak.endSec : null
+      const startMs = startSec === null ? null : startSec * 1000
+      const endMs = endSec === null ? null : endSec * 1000
+      const remainingMs = endMs === null ? null : Math.max(0, endMs - nowMs)
+      const ratio =
+        startMs !== null && endMs !== null && endMs > startMs
+          ? Math.min(1, Math.max(0, (nowMs - startMs) / (endMs - startMs)))
+          : null
+      const windowHours =
+        startMs !== null && endMs !== null && endMs > startMs
+          ? Math.max(1, Math.round((endMs - startMs) / 3600000))
+          : 0
+      const tickPct = windowHours > 0 ? 100 / windowHours : 25
+
+      const peakColor = COLOR_PATTERN.test(String(effective.peakColor || '')) ? effective.peakColor : DEFAULTS.peakColor
+      const offColor = COLOR_PATTERN.test(String(effective.offColor || '')) ? effective.offColor : DEFAULTS.offColor
+      const offName = effective.offLabel === 'valley' ? t('valley') : t('standard')
+      const currentName = peakNow ? t('peak') : offName
+      const nextName = peakNow ? offName : t('peak')
+
+      const width = clampNumber(effective.w, MIN_W, MAX_W) || DEFAULT_W
+      const height = clampNumber(effective.h, MIN_H, MAX_H)
+      const posX = clampNumber(effective.x, 60 - width, Math.max(0, viewport.w - 60))
+      const posY = clampNumber(effective.y, 4, Math.max(4, viewport.h - 46))
+
+      const sky = skyGeometry(nowMs, resolveLatitude(effective), effective.toneMode)
+      const moonPhase = sky.phase
+      const night = !sky.day
+      const glassAlpha = mixNumber(effective.glassDay, effective.glassNight, sky.tone)
+      const sheenAlpha = mixNumber(0.18, 0.05, sky.tone)
+      const blurPx = Math.round(effective.blur)
+      const tint = mixRgb(TINT_DAY, TINT_NIGHT, sky.tone)
+      const scaleLocked = effective.scaleLock === true
+      const scale = scaleLocked ? 1 : Math.min(1.3, Math.max(0.86, width / 236))
+      const tintRgba =
+        'rgba(' + tint[0] + ',' + tint[1] + ',' + tint[2] + ',' + glassAlpha.toFixed(3) + ')'
+
+      const cardStyle = {
+        '--dshbs-peak': peakColor,
+        '--dshbs-off': offColor,
+        '--dshbs-accent': peakNow ? 'var(--dshbs-peak)' : 'var(--dshbs-off)',
+        '--dshbs-next': peakNow ? 'var(--dshbs-off)' : 'var(--dshbs-peak)',
+        '--dshbs-sheen': sheenAlpha.toFixed(3),
+        '--dshbs-s': scale.toFixed(3),
+        backgroundColor: tintRgba,
+        backdropFilter: 'blur(' + blurPx + 'px) saturate(1.45) brightness(1.04)',
+        WebkitBackdropFilter: 'blur(' + blurPx + 'px) saturate(1.45) brightness(1.04)',
+        left: (posX === null ? 14 : posX) + 'px',
+        width: width + 'px',
+        height: panelOpen || height === null ? 'auto' : height + 'px',
+      }
+      if (posY === null) cardStyle.bottom = '78px'
+      else cardStyle.top = posY + 'px'
+
+      React.useEffect(
+        function () {
+          if (endMs === null) return undefined
+          if (nowMs < endMs) return undefined
+          if (Date.now() - lastLoadAt.current < 5000) return undefined
+          load(true)
+          return undefined
+        },
+        [endMs, nowMs, load],
+      )
+
+      let statusText = ''
+      if (!ready) {
+        if (failure === 'SIGNED_OUT') statusText = t('signedOut')
+        else if (failure === 'NO_KEY') statusText = t('noKey')
+        else if (failure === 'BAD_KEY') statusText = t('badKey')
+        else if (failure) statusText = t('error')
+        else statusText = t('loading')
+      }
+
+      const amount = ready ? formatMoney(snapshot.total, snapshot.currency) : '—'
+      const todayText =
+        ready && typeof snapshot.todayUsed === 'number'
+          ? t('today') + ' −' + formatMoney(snapshot.todayUsed, snapshot.currency)
+          : null
+      const bonusText =
+        ready && typeof snapshot.bonus === 'number' && snapshot.bonus > 0
+          ? t('bonus') + ' ' + formatMoney(snapshot.bonus, snapshot.currency)
+          : null
+      const windowText =
+        ready && startSec !== null && endSec !== null
+          ? formatBeijingHHMM(startSec) + '–' + formatBeijingHHMM(endSec)
+          : null
+      const nextInfo = snapshot && snapshot.next ? snapshot.next : null
+      let nextWindowMs = null
+      if (nextInfo && typeof nextInfo.startSec === 'number' && typeof nextInfo.endSec === 'number') {
+        nextWindowMs = Math.max(0, (nextInfo.endSec - nextInfo.startSec) * 1000)
+      } else if (endSec !== null) {
+        // Host payload predates the `next` field: derive the coming window locally.
+        const upcomingEndSec = nextPeakChangeAtSec(endSec)
+        if (upcomingEndSec !== null && upcomingEndSec > endSec) {
+          nextWindowMs = (upcomingEndSec - endSec) * 1000
+        }
+      }
+      const nextDurText =
+        nextWindowMs === null
+          ? null
+          : nextWindowMs >= 3600000
+            ? Math.round(nextWindowMs / 3600000) + t('hours')
+            : Math.max(1, Math.round(nextWindowMs / 60000)) + t('minutes')
+      const metaText = bonusText || windowText
+      const stale = Boolean(snapshot && snapshot.stale)
+      const panelBelow = posY !== null && posY < 250
+      const panelSide = posX === null || posX < 170
+
+      const rowHints = {}
+      rowHints[t('peakColor')] = isEnglishUI()
+        ? 'Accent colour used while peak pricing is active (pill, countdown, bar)'
+        : '高峰时段的强调色：药丸、倒计时和进度条都用它'
+      rowHints[t('offName')] = isEnglishUI()
+        ? 'Label shown for the off-peak state: Standard or Off-peak'
+        : '空闲时段显示成「平价」还是「谷」'
+      rowHints[t('offColor')] = isEnglishUI()
+        ? 'Accent colour used while off-peak pricing is active'
+        : '空闲时段的强调色：药丸、倒计时和进度条都用它'
+      rowHints[t('glassDay')] = isEnglishUI()
+        ? 'Card background opacity by day — smaller is more transparent'
+        : '白天卡片底色的不透明度：数值越小越透'
+      rowHints[t('glassNight')] = isEnglishUI()
+        ? 'Card background opacity at night — larger is darker'
+        : '夜间卡片底色的不透明度：数值越大越暗'
+      rowHints[t('blur')] = isEnglishUI()
+        ? 'Backdrop blur radius — 0 turns the blur off (cheapest)'
+        : '背景模糊半径：0 表示关闭模糊，最省性能'
+      rowHints[t('panelAlpha')] = isEnglishUI()
+        ? 'Opacity of this settings panel — lower lets the page show through'
+        : '这个外观面板底色的不透明度：调低会透出后面的内容'
+      rowHints[t('toneMode')] = isEnglishUI()
+        ? 'Auto follows sunrise/sunset; Day or Night forces the tone'
+        : '自动：按太阳高度平滑过渡；白天 / 夜间：强制指定色调'
+      rowHints[t('scaleMode')] = isEnglishUI()
+        ? 'Auto scales every text with the card size; Fixed keeps one size'
+        : '自适应：文字随卡片大小一起缩放；固定：字号不随卡片变化'
+      rowHints[t('latitude')] = isEnglishUI()
+        ? 'Latitude for sun altitude and moon tilt; Auto infers it from the timezone'
+        : '用于计算太阳高度与月相倾角；「自动」会按系统时区推算'
+      rowHints[t('reset')] = isEnglishUI()
+        ? 'Move the card back to the default corner and restore the default size'
+        : '把卡片放回左下角默认位置，并恢复默认大小'
+
+      function panelRow(label, control) {
+        return h(
+          'div',
+          { className: 'dshbs-row', title: rowHints[label] || '' },
+          h('span', { className: 'dshbs-pl' }, label),
+          control,
+        )
+      }
+
+      const panelAlphaPct = Math.round(Math.min(100, Math.max(20, Number(effective.panelAlpha) || 94)))
+      const panelTint = panelAlphaPct / 100
+      const panel = panelOpen
+        ? h(
+            'div',
+            {
+              className: 'dshbs-panel ' + (panelSide ? 'dshbs-side' : panelBelow ? 'dshbs-below' : 'dshbs-above'),
+              'data-dshbs-static': 'true',
+              style: {
+                background:
+                  'linear-gradient(180deg, rgba(41,45,55,' +
+                  panelTint.toFixed(3) +
+                  '), rgba(23,26,33,' +
+                  panelTint.toFixed(3) +
+                  '))',
+              },
+              onClick: function (event) {
+                event.stopPropagation()
+              },
+            },
+            panelRow(
+              t('peakColor'),
+              h('input', {
+                className: 'dshbs-color',
+                type: 'color',
+                value: peakColor,
+                'aria-label': t('peakColor'),
+                onChange: function (event) {
+                  if (COLOR_PATTERN.test(String(event.target.value))) updatePrefs({ peakColor: event.target.value })
+                },
+              }),
+            ),
+            panelRow(
+              t('offName'),
+              h(
+                'span',
+                { className: 'dshbs-seg' },
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: effective.offLabel === 'valley' ? '' : 'dshbs-on',
+                    onClick: function () {
+                      updatePrefs({ offLabel: 'standard' })
+                    },
+                  },
+                  t('standard'),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: effective.offLabel === 'valley' ? 'dshbs-on' : '',
+                    onClick: function () {
+                      updatePrefs({ offLabel: 'valley' })
+                    },
+                  },
+                  t('valley'),
+                ),
+              ),
+            ),
+            panelRow(
+              t('offColor'),
+              h('input', {
+                className: 'dshbs-color',
+                type: 'color',
+                value: offColor,
+                'aria-label': t('offColor'),
+                onChange: function (event) {
+                  if (COLOR_PATTERN.test(String(event.target.value))) updatePrefs({ offColor: event.target.value })
+                },
+              }),
+            ),
+            panelRow(
+              t('glassDay'),
+              h('input', {
+                className: 'dshbs-range',
+                type: 'range',
+                min: '12',
+                max: '88',
+                step: '2',
+                value: String(Math.round(effective.glassDay * 100)),
+                'aria-label': t('glassDay'),
+                onChange: function (event) {
+                  const next = Number(event.target.value)
+                  if (isFinite(next)) updatePrefs({ glassDay: next / 100 })
+                },
+              }),
+            ),
+            panelRow(
+              t('glassNight'),
+              h('input', {
+                className: 'dshbs-range',
+                type: 'range',
+                min: '24',
+                max: '96',
+                step: '2',
+                value: String(Math.round(effective.glassNight * 100)),
+                'aria-label': t('glassNight'),
+                onChange: function (event) {
+                  const next = Number(event.target.value)
+                  if (isFinite(next)) updatePrefs({ glassNight: next / 100 })
+                },
+              }),
+            ),
+            panelRow(
+              t('blur'),
+              h('input', {
+                className: 'dshbs-range',
+                type: 'range',
+                min: '0',
+                max: '30',
+                step: '1',
+                value: String(Math.round(effective.blur)),
+                'aria-label': t('blur'),
+                onChange: function (event) {
+                  const next = Number(event.target.value)
+                  if (isFinite(next)) updatePrefs({ blur: next })
+                },
+              }),
+            ),
+            panelRow(
+              t('panelAlpha'),
+              h('input', {
+                className: 'dshbs-range',
+                type: 'range',
+                min: '20',
+                max: '100',
+                step: '2',
+                value: String(Math.round(effective.panelAlpha)),
+                'aria-label': t('panelAlpha'),
+                onChange: function (event) {
+                  const next = Number(event.target.value)
+                  if (isFinite(next)) updatePrefs({ panelAlpha: next })
+                },
+              }),
+            ),
+            panelRow(
+              t('toneMode'),
+              h(
+                'span',
+                { className: 'dshbs-seg' },
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: effective.toneMode === 'auto' ? 'dshbs-on' : '',
+                    onClick: function () {
+                      updatePrefs({ toneMode: 'auto' })
+                    },
+                  },
+                  t('toneAuto'),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: effective.toneMode === 'day' ? 'dshbs-on' : '',
+                    onClick: function () {
+                      updatePrefs({ toneMode: 'day' })
+                    },
+                  },
+                  t('toneDay'),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: effective.toneMode === 'night' ? 'dshbs-on' : '',
+                    onClick: function () {
+                      updatePrefs({ toneMode: 'night' })
+                    },
+                  },
+                  t('toneNight'),
+                ),
+              ),
+            ),
+            panelRow(
+              t('scaleMode'),
+              h(
+                'span',
+                { className: 'dshbs-seg' },
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: effective.scaleLock === true ? '' : 'dshbs-on',
+                    onClick: function () {
+                      updatePrefs({ scaleLock: false })
+                    },
+                  },
+                  t('scaleAuto'),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: effective.scaleLock === true ? 'dshbs-on' : '',
+                    onClick: function () {
+                      updatePrefs({ scaleLock: true })
+                    },
+                  },
+                  t('scaleLock'),
+                ),
+              ),
+            ),
+            panelRow(
+              t('latitude'),
+              h(
+                'span',
+                { className: 'dshbs-lat' },
+                h('input', {
+                  className: 'dshbs-range dshbs-range-s',
+                  type: 'range',
+                  min: '-60',
+                  max: '60',
+                  step: '1',
+                  value: String(
+                    Math.round(
+                      typeof effective.lat === 'number' ? effective.lat : resolveLatitude(effective),
+                    ),
+                  ),
+                  'aria-label': t('latitude'),
+                  onChange: function (event) {
+                    const next = Number(event.target.value)
+                    if (isFinite(next)) updatePrefs({ lat: next })
+                  },
+                }),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'dshbs-mini' + (effective.lat === 'auto' ? ' dshbs-on' : ''),
+                    'data-dshbs-static': 'true',
+                    onClick: function () {
+                      updatePrefs({ lat: 'auto' })
+                    },
+                  },
+                  t('latAuto'),
+                ),
+              ),
+            ),
+            h(
+              'div',
+              { className: 'dshbs-row' },
+              h(
+                'button',
+                {
+                  className: 'dshbs-btn',
+                  type: 'button',
+                  'data-dshbs-static': 'true',
+                  onClick: function () {
+                    updatePrefs({ x: undefined, y: undefined, w: DEFAULT_W, h: undefined })
+                  },
+                },
+                t('reset'),
+              ),
+            ),
+          )
+        : null
+
+      return h(
+        'div',
+        {
+          className: 'dshbs-card' + (activeDrag ? ' dshbs-active' : ''),
+          'data-tone': night ? 'night' : 'day',
+          style: Object.assign(
+            {},
+            cardStyle,
+            panelOpen ? { opacity: 1 } : null,
+            stale ? { opacity: 0.66 } : null,
+          ),
+          title: t('dragHint'),
+          role: 'group',
+          'aria-label': t('title'),
+          onPointerDown: function (event) {
+            beginPointer(event, 'move')
+          },
+          onClick: function (event) {
+            const target = event.target
+            if (target && target.closest && target.closest('[data-dshbs-static]')) return
+            if (suppressClick.current) {
+              suppressClick.current = false
+              return
+            }
+            if (panelOpen) {
+              setPanelOpen(false)
+              return
+            }
+            if (!loading) load(true)
+          },
+        },
+        h('span', { className: 'dshbs-glint', 'aria-hidden': 'true' }),
+        h(
+          'div',
+          { className: 'dshbs-body' },
+          h(
+            'div',
+            { className: 'dshbs-top' },
+            h('span', { className: 'dshbs-k' }, t('title')),
+            h('span', { className: 'dshbs-amount' }, amount),
+          ),
+          h(
+            'div',
+            { className: 'dshbs-sub' },
+            h('span', { className: ready ? 'dshbs-lab' : 'dshbs-lab dshbs-err' }, ready ? todayText : statusText),
+            metaText ? h('span', { className: 'dshbs-lab dshbs-meta' }, metaText) : null,
+          ),
+          h(
+            'div',
+            { className: 'dshbs-track', style: { '--dshbs-tick': tickPct.toFixed(2) + '%' } },
+            h('div', {
+              className: 'dshbs-fill',
+              style: { width: (ratio === null ? 0 : ratio * 100).toFixed(2) + '%' },
+            }),
+            ratio !== null && ratio > 0.012
+              ? h('span', {
+                  className: 'dshbs-head',
+                  style: { left: (ratio * 100).toFixed(2) + '%' },
+                })
+              : null,
+          ),
+          h(
+            'div',
+            { className: 'dshbs-foot' },
+            peak
+              ? h(
+                  'span',
+                  { className: 'dshbs-dot' },
+                )
+              : null,
+            peak ? h('span', { className: 'dshbs-badge' }, currentName) : null,
+            peak && remainingMs !== null ? h('span', { className: 'dshbs-cd' }, formatClock(remainingMs)) : null,
+            peak
+              ? h(
+                  'span',
+                  { className: 'dshbs-arrow', 'aria-hidden': 'true' },
+                  h(
+                    'svg',
+                    { width: 9, height: 9, viewBox: '0 0 10 10', fill: 'none', focusable: 'false' },
+                    h('path', {
+                      d: 'M2.4 1.9 L6.1 5 L2.4 8.1',
+                      stroke: 'currentColor',
+                      strokeWidth: 1.4,
+                      strokeLinecap: 'round',
+                      strokeLinejoin: 'round',
+                    }),
+                  ),
+                )
+              : null,
+            peak
+              ? h(
+                  'span',
+                  { className: 'dshbs-badge dshbs-badge-next' },
+                  nextName,
+                  nextDurText ? h('span', { className: 'dshbs-inlen' }, nextDurText) : null,
+                )
+              : null,
+            
+            !peak ? h('span', { className: 'dshbs-cd dshbs-err' }, statusText) : null,
+            h(
+              'button',
+              {
+                className: 'dshbs-sky',
+                type: 'button',
+                'data-dshbs-static': 'true',
+                'aria-label': t('settings'),
+                title: t('settings'),
+                'aria-expanded': panelOpen ? 'true' : 'false',
+                onClick: function (event) {
+                  event.stopPropagation()
+                  setPanelOpen(!panelOpen)
+                },
+              },
+              night ? moonIcon(19, moonPhase, sky.tilt) : sunIcon(19),
+            ),
+          ),
+        ),
+        h('div', {
+          className: 'dshbs-resize',
+          'data-dshbs-static': 'true',
+          onPointerDown: function (event) {
+            beginPointer(event, 'resize')
+          },
+        }),
+        panel,
+      )
+    }
+
+    // The shell paints its sidebar and chat columns ABOVE the shell.overlay
+    // layer, so anything we draw there is click-through whenever it leaves the
+    // sidebar's empty gap. Rendering through a body-level portal puts the card
+    // in the top-most stacking context; if react-dom is unavailable the card
+    // simply stays inside the overlay slot.
+    function ensureHost() {
+      if (typeof document === 'undefined' || !document.body) return null
+      let host = document.querySelector('div[data-dshbs-host]')
+      if (!host) {
+        host = document.createElement('div')
+        host.setAttribute('data-dshbs-host', '1')
+        host.style.cssText =
+          'position:fixed;left:0;top:0;width:0;height:0;z-index:2147483000;pointer-events:none;'
+        document.body.appendChild(host)
+      }
+      return host
+    }
+
+    function StickerHost() {
+      const host = ensureHost()
+      if (!host || !ReactDOM || typeof ReactDOM.createPortal !== 'function') {
+        return h(Sticker, null)
+      }
+      return ReactDOM.createPortal(h(Sticker, null), host)
+    }
+
+    return {
+      inject: ['slots'],
+      apply(ctx) {
+        // Preferred path: mount our own React root on a body-level host so the
+        // card and its panel sit in the top-most stacking context. The shell's
+        // shell.overlay layer is painted UNDER the sidebar and chat columns, so
+        // anything drawn there is click-through once it leaves the sidebar gap.
+        let unmount = null
+        try {
+          if (typeof document !== 'undefined' && document.body) {
+            const reactDomClient = require('react-dom/client')
+            if (reactDomClient && typeof reactDomClient.createRoot === 'function') {
+              const host = ensureHost()
+              if (host) {
+                const root = reactDomClient.createRoot(host)
+                root.render(h(Sticker, null))
+                unmount = function () {
+                  root.unmount()
+                }
+              }
+            }
+          }
+        } catch (error) {
+          unmount = null
+        }
+
+        if (unmount) {
+          if (typeof ctx.effect === 'function') {
+            ctx.effect(function () {
+              return unmount
+            }, 'balance-sticker')
+          }
+          return
+        }
+
+        ctx.slots.inject('shell.overlay', function () {
+          return ctx.slots.register(
+            {
+              name: 'shell.overlay',
+              id: 'balance-sticker',
+              order: 40,
+              label: function () {
+                return translate('title')
+              },
+            },
+            StickerHost,
+          )
+        })
+      },
+    }
+  },
+})

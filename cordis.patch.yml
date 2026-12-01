@@ -1,0 +1,11 @@
+# 余额贴纸 · 侧边栏账本卡片
+#
+# 在 Web GUI 左下角（账号行之上）渲染一张固定悬浮的玻璃质感卡片：
+#   - DeepSeek 账户余额（优先走账号登录态，其次读取 DEEPSEEK_API_KEY）
+#   - 今日消耗（余额差值账本，按北京时间分日）
+#   - 谷峰定价状态：平价 / 高峰 徽章 + 下一次切换倒计时 + 当前时段进度条
+#
+# 整行插入到 Loader 配置根部；插件包名必须与 package.json 的 name 一致。
+- insert:
+    - id: balance-sticker
+      name: '@local/dsh-balance-sticker'
