@@ -119,12 +119,13 @@ window.__ModuleLoader__.load({
       glassNight: '夜间透明',
       panelAlpha: '面板透明',
       ripple: '涟漪',
+      whaleScale: '鲸鱼大小',
       hours: ' 小时',
       minutes: ' 分',
       blur: '模糊',
       toneMode: '昼夜',
       toneAuto: '自动',
-      toneDay: '白天',
+      toneDay: '日间',
       toneNight: '夜间',
       scaleMode: '尺寸',
       scaleAuto: '自适应',
@@ -177,6 +178,7 @@ window.__ModuleLoader__.load({
       glassNight: 'Night opacity',
       panelAlpha: 'Panel opacity',
       ripple: 'Ripple',
+      whaleScale: 'Whale size',
       hours: 'h',
       minutes: 'm',
       blur: 'Blur',
@@ -352,18 +354,16 @@ window.__ModuleLoader__.load({
       '.dshbs-whale-layer[data-tone="night"] .dshbs-whale{filter:drop-shadow(0 0 6px rgba(96,150,255,.42))}',
       '.dshbs-card-ripple-layer{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:inherit}',
       // Liquid ripple: bright rim, soft glow, then it dissolves as it spreads.
-      '.dshbs-wave{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:999px;',
-      'border:1.5px solid rgba(206,230,255,calc(.16 + var(--dshbs-wave-a,.5) * .62));',
-      'box-shadow:0 0 12px rgba(150,198,255,calc(var(--dshbs-wave-a,.5) * .34)),',
-      'inset 0 0 8px rgba(190,220,255,calc(var(--dshbs-wave-a,.5) * .28));',
-      'pointer-events:none;animation:dshbs-wave 1.65s cubic-bezier(.16,.62,.22,1) forwards}',
-      '@keyframes dshbs-wave{0%{opacity:calc(.2 + var(--dshbs-wave-a,.5) * .5);transform:scale(.28)}',
-      '55%{opacity:calc(.08 + var(--dshbs-wave-a,.5) * .18)}100%{opacity:0;transform:scale(7.2)}}',
-      '.dshbs-body.dshbs-disturbed{animation:dshbs-disturb .76s cubic-bezier(.32,.66,.3,1)}',
-      '@keyframes dshbs-disturb{0%,100%{transform:translate3d(0,0,0) skewX(0)}',
-      '18%{transform:translate3d(calc(var(--dshbs-disturb,1px) * -.75),1px,0) skewX(-.5deg)}',
-      '42%{transform:translate3d(calc(var(--dshbs-disturb,1px) * .6),-1px,0) skewX(.4deg)}',
-      '68%{transform:translate3d(calc(var(--dshbs-disturb,1px) * -.35),0,0) skewX(-.22deg)}}',
+      '.dshbs-wave{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:999px;',
+      'border:1.5px solid rgba(206,230,255,calc(.14 + var(--dshbs-wave-a,.5) * .6));',
+      'box-shadow:0 0 14px rgba(150,198,255,calc(var(--dshbs-wave-a,.5) * .36)),',
+      'inset 0 0 9px rgba(190,220,255,calc(var(--dshbs-wave-a,.5) * .3));',
+      'pointer-events:none;animation:dshbs-wave 2.1s cubic-bezier(.14,.6,.24,1) forwards}',
+      '@keyframes dshbs-wave{0%{opacity:calc(.16 + var(--dshbs-wave-a,.5) * .42);transform:scale(.3)}',
+      '28%{opacity:calc(.2 + var(--dshbs-wave-a,.5) * .5)}',
+      '62%{opacity:calc(.06 + var(--dshbs-wave-a,.5) * .16)}100%{opacity:0;transform:scale(9.4)}}',
+      '.dshbs-body.dshbs-liquid{filter:url(#dshbs-liquid-filter)}',
+      '.dshbs-filter-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}',
       '.dshbs-breach{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:visible}',
       // The hero sprite sits with its water line exactly on the card's top edge,
       // so it blooms out of the same boundary the small whale crossed.
@@ -938,12 +938,18 @@ window.__ModuleLoader__.load({
       return Math.round(Math.max(20, Math.min(44, PIN_SIZE * 1.42 * scale)))
     }
 
-    let whaleSeq = 0
+    // 1.0 keeps the pin ratio, 1.5 lets the owner pick a chunkier fish.
+    function whaleScaleOf(prefs) {
+      const value = clampNumber(prefs && prefs.whaleScale, 1, 1.5)
+      return value === null ? 1 : value
+    }
 
-    // The mark is split at the peduncle: the body is the full mark, and the
-    // flukes are a second copy that only shows where a soft gradient mask
-    // fades in. Feathering the seam means the tail can sway a little without
-    // ever cutting a hole in the body.
+    let whaleSeq = 0
+    let mountBreachShown = false
+
+    // The mark stays whole; the flukes are a second copy that only shows where
+    // a narrow gradient mask fades in. Holding the pivot on the peduncle keeps
+    // the seam glued, so the tail can beat without the body ever splitting.
     function whaleSvg(size, options) {
       const settings = options || {}
       whaleSeq += 1
@@ -963,7 +969,7 @@ window.__ModuleLoader__.load({
           null,
           h(
             'linearGradient',
-            { id: uid + '-g', x1: 10.2, y1: 0, x2: 13.7, y2: 0, gradientUnits: 'userSpaceOnUse' },
+            { id: uid + '-g', x1: 11.4, y1: 0, x2: 13.1, y2: 0, gradientUnits: 'userSpaceOnUse' },
             h('stop', { offset: '0', stopColor: '#000' }),
             h('stop', { offset: '1', stopColor: '#fff' }),
           ),
@@ -980,7 +986,7 @@ window.__ModuleLoader__.load({
             className: 'dshbs-whale-tail',
             mask: 'url(#' + uid + '-m)',
             ref: settings.tailRef || null,
-            style: { transformBox: 'view-box', transformOrigin: '14.2px 8.6px' },
+            style: { transformBox: 'view-box', transformOrigin: '14.1px 9.1px' },
           },
           h('path', { d: WHALE_PATH, fill: 'currentColor' }),
         ),
@@ -1089,11 +1095,9 @@ window.__ModuleLoader__.load({
           const envelope = Math.pow(Math.max(0, Math.sin(b.wagPhase * 0.42)), 1.5)
           const beat = Math.sin(b.wagPhase * 3.4) * envelope
           if (tailRef.current) {
-            // Sway reads as a flick: the flukes lift and settle a touch while
-            // the peduncle stays put, so the feathered seam never shows.
-            const amp = 0.5 + swim * 0.5
-            const dy = beat * 1.5 * amp
-            const deg = beat * (1.9 + swim * 2.2)
+            const amp = 0.6 + swim * 0.4
+            const dy = beat * 1.8 * amp
+            const deg = beat * (4.6 + swim * 2.4)
             tailRef.current.style.transform = 'translateY(' + dy.toFixed(2) + 'px) rotate(' + deg.toFixed(2) + 'deg)'
           }
           const bank = beat * 1.8 + (b.vy / (Math.abs(b.vx) + 46)) * 7
@@ -1102,7 +1106,11 @@ window.__ModuleLoader__.load({
           whale.style.transform =
             'translate3d(' + (b.x - size * 0.5).toFixed(2) + 'px,' + (b.y - size * 0.5 + bob).toFixed(2) + 'px,0) ' +
             'rotate(' + tilt.toFixed(2) + 'deg) scaleX(' + (b.facing >= 0 ? 1 : -1) + ')'
-          whale.style.opacity = props.hidden ? '0' : ''
+          // Crossing the glass edge dissolves the fish instead of cutting it:
+          // it fades over the last few pixels and fades back in on return.
+          const rim = Math.min(b.x, width - b.x, b.y, height - b.y) - size * 0.34
+          const fade = Math.max(0, Math.min(1, rim / 13))
+          whale.style.opacity = props.hidden ? '0' : (0.86 * fade).toFixed(3)
           if (props.posRef) props.posRef.current = { x: b.x, y: b.y }
         }
 
@@ -1118,6 +1126,23 @@ window.__ModuleLoader__.load({
           const k = 1 - Math.exp(-dt * 2.6)
           b.vx += (ux * desired - b.vx) * k
           b.vy += (uy * desired - b.vy) * k
+        }
+
+        function fleeTowards(now, dirX, dirY, power) {
+          // The click and the fish define a line; the perpendicular through the
+          // midpoint divides the card, and the fish bolts on its own side of it
+          // with a random tangent swing so the run never looks scripted.
+          const spread = (Math.random() - 0.5) * (0.9 + power * 0.8)
+          const cos = Math.cos(spread)
+          const sin = Math.sin(spread)
+          const rx = dirX * cos - dirY * sin
+          const ry = dirX * sin + dirY * cos
+          const reach = 70 + power * 150
+          const size = sizeRef.current
+          b.tx = Math.max(size * 0.4, Math.min(width - size * 0.4, b.x + rx * reach))
+          b.ty = Math.max(size * 0.4, Math.min(height - size * 0.4, b.y + ry * reach))
+          b.next = now + 240 + Math.random() * 320
+          b.flee = now + 900 + Math.random() * 500
         }
 
         function step(now) {
@@ -1139,11 +1164,14 @@ window.__ModuleLoader__.load({
             const dy = b.y - startle.y
             const dist = Math.hypot(dx, dy) || 1
             const power = Math.max(0.15, Math.min(1, startle.power))
-            b.vx += (dx / dist) * 190 * power
-            b.vy += (dy / dist) * 190 * power
-            pick()
+            b.vx += (dx / dist) * (150 + power * 150)
+            b.vy += (dy / dist) * (150 + power * 150)
+            fleeTowards(now, dx / dist, dy / dist, power)
+          } else if (b.flee && now < b.flee) {
+            const speed = Math.hypot(b.vx, b.vy) || 1
+            fleeTowards(now, b.vx / speed, b.vy / speed, 0.4)
           }
-          if (now >= b.next) pick()
+          if (now >= b.next && (!b.flee || now >= b.flee)) pick()
           seek(dt)
           const speed = Math.hypot(b.vx, b.vy)
           if (speed > 130) {
@@ -1542,6 +1570,8 @@ window.__ModuleLoader__.load({
       prefs.whaleTone = WHALE_TONES.indexOf(source.whaleTone) >= 0 ? source.whaleTone : DEFAULTS.whaleTone
       const ripple = clampNumber(source.ripple, 0, 100)
       if (ripple !== null) prefs.ripple = ripple
+      const whaleScale = clampNumber(source.whaleScale, 1, 1.5)
+      if (whaleScale !== null) prefs.whaleScale = whaleScale
       if (COLOR_PATTERN.test(String(source.whaleColor || ''))) {
         prefs.whaleColor = String(source.whaleColor).toLowerCase()
       }
@@ -1651,6 +1681,9 @@ window.__ModuleLoader__.load({
       const [breach, setBreach] = React.useState(null)
       const [cardRipples, setCardRipples] = React.useState([])
       const [disturb, setDisturb] = React.useState(null)
+      const [liquidOn, setLiquidOn] = React.useState(false)
+      const dispRef = React.useRef(null)
+      const turbRef = React.useRef(null)
       const [viewport, setViewport] = React.useState(function () {
         return {
           w: typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280,
@@ -1770,9 +1803,33 @@ window.__ModuleLoader__.load({
 
       // A tap on the whale sends it up and out of the card, then back in.
       function startBreach(x, y) {
-        setBreach({ id: Date.now(), x: x, y: y, size: whaleSizeFor(width) })
+        setBreach({ id: Date.now(), x: x, y: y, size: Math.round(whaleSizeFor(width) * whaleScaleOf(effective)) })
       }
 
+      // Liquid pass: a travelling turbulence drags the type sideways the way a
+      // real ripple bends a reflection, then settles without leaving a trace.
+      function runLiquid(strength) {
+        const disp = dispRef.current
+        const turb = turbRef.current
+        if (!disp || !turb) return
+        setLiquidOn(true)
+        const start = performance.now()
+        const duration = 760
+        const power = Math.max(0, Math.min(1, strength))
+        const peak = 3 + power * 8
+        if (disturbTimer.current) cancelAnimationFrame(disturbTimer.current)
+        function tick(now) {
+          if (!alive.current) return
+          const t = Math.max(0, Math.min(1, (now - start) / duration))
+          const wob = Math.sin(Math.PI * t)
+          disp.setAttribute('scale', (peak * wob * (0.72 + Math.random() * 0.28)).toFixed(2))
+          turb.setAttribute('baseFrequency', (0.006 + 0.03 * t).toFixed(4) + ' 0.016')
+          turb.setAttribute('seed', String(3 + Math.round(t * 6)))
+          if (t < 1) disturbTimer.current = requestAnimationFrame(tick)
+          else setLiquidOn(false)
+        }
+        disturbTimer.current = requestAnimationFrame(tick)
+      }
       // A tap on the glass: the whole pane behaves like liquid, the type
       // shivers, and the fish reacts harder the closer the tap landed to it.
       function spawnRipple(event) {
@@ -1795,11 +1852,8 @@ window.__ModuleLoader__.load({
           next.push({ id: id, x: at.x, y: at.y, born: born, strength: strength })
           return next
         })
-        setDisturb({ id: id, amp: Math.round(2 + strength * 5) })
-        if (disturbTimer.current) window.clearTimeout(disturbTimer.current)
-        disturbTimer.current = window.setTimeout(function () {
-          if (alive.current) setDisturb(null)
-        }, 780)
+        setDisturb({ id: id, amp: 0 })
+        runLiquid(strength)
         if (distance <= 40) {
           startBreach(at.x, Math.min(at.y, (panelOpen || height === null ? 96 : height) * 0.45))
         } else if (distance <= 200) {
@@ -1928,6 +1982,16 @@ window.__ModuleLoader__.load({
           setPrefs(normalizePrefs(raw))
         })
         load(false)
+        // Show the new breach once per page load so the hand-off can be judged
+        // without hunting for the fish first.
+        if (!mountBreachShown) {
+          mountBreachShown = true
+          window.setTimeout(function () {
+            if (!alive.current) return
+            const box = { w: window.innerWidth || 1280, h: window.innerHeight || 800 }
+            startBreach(Math.min(240, box.w - 200), 60)
+          }, 1600)
+        }
         const poll = setInterval(function () {
           load(false)
         }, POLL_MS)
@@ -1999,6 +2063,9 @@ window.__ModuleLoader__.load({
             ? effective.whaleColor || WHALE_BLUE
             : WHALE_BLUE
       const night = !sky.day
+      // The pin follows the glass: forcing 日间 keeps the sun, forcing 夜间 keeps
+      // the moon, and 自动 trusts the sky.
+      const pinNight = effective.toneMode === 'night' ? true : effective.toneMode === 'day' ? false : night
       const glassAlpha = mixNumber(effective.glassDay, effective.glassNight, sky.tone)
       const sheenAlpha = mixNumber(0.18, 0.05, sky.tone)
       const blurPx = Math.round(effective.blur)
@@ -2312,6 +2379,22 @@ window.__ModuleLoader__.load({
                 onChange: function (event) {
                   const next = Number(event.target.value)
                   if (isFinite(next)) updatePrefs({ ripple: next })
+                },
+              }),
+            ),
+            panelRow(
+              t('whaleScale'),
+              h('input', {
+                className: 'dshbs-range',
+                type: 'range',
+                min: '100',
+                max: '150',
+                step: '5',
+                value: String(Math.round(whaleScaleOf(effective) * 100)),
+                'aria-label': t('whaleScale'),
+                onChange: function (event) {
+                  const next = Number(event.target.value)
+                  if (isFinite(next)) updatePrefs({ whaleScale: Math.max(1, Math.min(1.5, next / 100)) })
                 },
               }),
             ),
@@ -2631,7 +2714,7 @@ window.__ModuleLoader__.load({
             (dock ? ' dshbs-docked' : '') +
             (dock && peek ? ' dshbs-peek' : ''),
 
-          'data-tone': night ? 'night' : 'day',
+          'data-tone': pinNight ? 'night' : 'day',
           'data-whale-tone': whaleTone,
           style: Object.assign(
             {},
@@ -2670,6 +2753,41 @@ window.__ModuleLoader__.load({
         },
         h('span', { className: 'dshbs-glint', 'aria-hidden': 'true' }),
         h(
+          'svg',
+          { className: 'dshbs-filter-defs', 'aria-hidden': 'true' },
+          h(
+            'defs',
+            null,
+            h(
+              'filter',
+              {
+                id: 'dshbs-liquid-filter',
+                x: '-12%',
+                y: '-12%',
+                width: '124%',
+                height: '124%',
+                colorInterpolationFilters: 'sRGB',
+              },
+              h('feTurbulence', {
+                ref: turbRef,
+                type: 'fractalNoise',
+                baseFrequency: '0.008 0.016',
+                numOctaves: 2,
+                seed: 3,
+                result: 'noise',
+              }),
+              h('feDisplacementMap', {
+                ref: dispRef,
+                in: 'SourceGraphic',
+                in2: 'noise',
+                scale: 0,
+                xChannelSelector: 'R',
+                yChannelSelector: 'G',
+              }),
+            ),
+          ),
+        ),
+        h(
           'div',
           { className: 'dshbs-card-ripple-layer', 'aria-hidden': 'true' },
           cardRipples.map(function (item) {
@@ -2690,9 +2808,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           {
-            key: disturb ? 'disturb-' + disturb.id : 'disturb-idle',
-            className: disturb ? 'dshbs-body dshbs-disturbed' : 'dshbs-body',
-            style: disturb ? { '--dshbs-disturb': disturb.amp + 'px' } : null,
+            className: liquidOn ? 'dshbs-body dshbs-liquid' : 'dshbs-body',
           },
           h(
             'div',
@@ -2764,7 +2880,7 @@ window.__ModuleLoader__.load({
                 className: 'dshbs-sky',
                 type: 'button',
                 'data-dshbs-static': 'true',
-                'data-tone': night ? 'night' : 'day',
+                'data-tone': pinNight ? 'night' : 'day',
                 'data-locked': moonLocked ? 'true' : 'false',
                 'aria-label': t('settings'),
                 title: t('settings'),
@@ -2774,14 +2890,14 @@ window.__ModuleLoader__.load({
                   setPanelOpen(!panelOpen)
                 },
               },
-              night ? moonIcon(PIN_SIZE, moonPhase, moonTilt) : sunIcon(PIN_SIZE),
+              pinNight ? moonIcon(PIN_SIZE, moonPhase, moonTilt) : sunIcon(PIN_SIZE),
             ),
           ),
         ),
         h(WhaleSwimmer, {
           width: width,
           height: panelOpen || height === null ? 96 : height,
-          size: whaleSizeFor(width),
+          size: Math.round(whaleSizeFor(width) * whaleScaleOf(effective)),
           tone: night ? 'night' : 'day',
           hidden: breach !== null,
           calm: hovered,

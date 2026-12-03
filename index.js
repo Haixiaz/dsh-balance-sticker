@@ -173,6 +173,8 @@ function sanitizePrefs(raw) {
   if (source.moonLock === true) prefs.moonLock = true
   const ripple = clampPrefNumber(source.ripple, 0, 100)
   if (ripple !== null) prefs.ripple = ripple
+  const whaleScale = clampPrefNumber(source.whaleScale, 1, 1.5)
+  if (whaleScale !== null) prefs.whaleScale = whaleScale
   const lockPhase = clampPrefNumber(source.moonPhase, 0, 1)
   if (lockPhase !== null) prefs.moonPhase = lockPhase
   const lockTilt = clampPrefNumber(source.moonTilt, 0, 360)
