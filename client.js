@@ -1015,7 +1015,7 @@ window.__ModuleLoader__.load({
     let whaleAtlasKeyedCache = null
     function keyWhaleAtlas(img) {
       try {
-        const scale = 0.5
+        const scale = 1
         const canvas = document.createElement('canvas')
         canvas.width = Math.round(img.naturalWidth * scale)
         canvas.height = Math.round(img.naturalHeight * scale)
@@ -1029,11 +1029,11 @@ window.__ModuleLoader__.load({
           const g = data[i + 1]
           const b = data[i + 2]
           const peak = Math.max(r, g, b)
-          if (peak < 6) {
+          if (peak < 3) {
             data[i + 3] = 0
             continue
           }
-          const alpha = Math.min(255, Math.round(peak * 1.25))
+          const alpha = Math.min(255, Math.round(peak * 1.6))
           data[i] = Math.min(255, Math.round((r * 255) / peak))
           data[i + 1] = Math.min(255, Math.round((g * 255) / peak))
           data[i + 2] = Math.min(255, Math.round((b * 255) / peak))
@@ -1373,7 +1373,7 @@ window.__ModuleLoader__.load({
         }
 
         function sink(value) {
-          if (pixelRef.current) pixelRef.current.style.top = (surfaceY + pxH * 0.30 * value).toFixed(1) + 'px'
+          if (pixelRef.current) pixelRef.current.style.top = ((fromBottom ? boxH - pxH * 0.177 : surfaceY) + (fromBottom ? -1 : 1) * pxH * 0.30 * value).toFixed(1) + 'px'
         }
 
         function step(now) {
@@ -1448,11 +1448,12 @@ window.__ModuleLoader__.load({
             const p = clamp01((t - RISE - BLOOM - BREACH - SINK) / DIVE)
             const eased = easeInOut(p)
             const level = Math.pow(1 - eased, 1.6)
+            const backY = fromBottom ? edgeY - (props.size * 0.85) * eased : edgeY + (props.size * 0.85) * eased
             place(
               entryX - 16 * eased,
-              2 + (props.size * 0.85) * eased,
+              backY,
               props.size,
-              (props.facing || 1) >= 0 ? -34 * level : 34 * level,
+              ((props.facing || 1) >= 0 ? 1 : -1) * (fromBottom ? -34 : 34) * level,
               String(eased),
             )
             return
@@ -1534,7 +1535,10 @@ window.__ModuleLoader__.load({
         : []
 
       const left = Math.round((props.width - pxW) * 0.5)
+      const fromBottom = props.y > (props.height || 94) * 0.55
       const surfaceY = -pxH * 0.823
+      const boxH = props.height || 94
+      const edgeY = fromBottom ? boxH - 4 : 4
 
       return h(
         'div',
@@ -1547,11 +1551,12 @@ window.__ModuleLoader__.load({
                 width: pxW + 'px',
                 height: pxH + 'px',
                 left: left + 'px',
-                top: surfaceY + 'px',
+                top: (fromBottom ? boxH - pxH * 0.177 : surfaceY) + 'px',
                 opacity: 0,
                 backgroundImage: 'url("' + art + '")',
                 backgroundSize: pxW * WHALE_ATLAS.columns + 'px ' + pxH * Math.ceil(WHALE_ATLAS.frames / WHALE_ATLAS.columns) + 'px',
                 backgroundPosition: '0px 0px',
+                transform: fromBottom ? 'scaleY(-1)' : 'none',
               },
             })
           : null,
