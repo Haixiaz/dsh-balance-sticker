@@ -1184,7 +1184,7 @@ function saveBreachPlan(plan) {
       canvas.width = pxW
       canvas.height = pxH
       const ink = canvas.getContext('2d')
-      const fontSize = Math.max(4, Math.round(pxW / 40))
+      const fontSize = Math.max(3, Math.round(pxW / 50))
       ink.font = '400 ' + fontSize + 'px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
       ink.textBaseline = 'middle'
       ink.fillStyle = color
@@ -1193,12 +1193,12 @@ function saveBreachPlan(plan) {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
         return seed / 4294967296
       }
-      for (let y = fontSize * 0.6; y < pxH; y += fontSize * 1.05) {
-        for (let x = -rnd() * fontSize * 6; x < pxW; ) {
+      for (let y = fontSize * 0.55; y < pxH; y += fontSize * 1.02) {
+        for (let x = -rnd() * fontSize * 5; x < pxW; ) {
           const text = WHALE_PHRASES[Math.floor(rnd() * WHALE_PHRASES.length)]
-          ink.globalAlpha = 0.82 + rnd() * 0.18
+          ink.globalAlpha = 1
           ink.fillText(text, x, y)
-          x += ink.measureText(text).width + fontSize * (0.18 + rnd() * 0.4)
+          x += ink.measureText(text).width + fontSize * (0.16 + rnd() * 0.34)
         }
       }
       ink.globalAlpha = 1
