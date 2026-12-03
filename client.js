@@ -1024,16 +1024,19 @@ function saveBreachPlan(plan) {
   } catch (error) {}
 }
 
-    // Two pieces, cut once at the peduncle: the body drops a wedge and the
-    // flukes own it back with a narrow overlap, so the seam stays welded while
-    // the tail swings. That reads as a hinged tail instead of a sliced mark.
+    // The flukes hinge at the peduncle (the narrow neck at x≈15.4, viewBox):
+    // the body keeps everything left of 15.6 and the tail takes everything
+    // right of 15.2, so a 0.4-unit band stays double-covered while it swings
+    // and the seam never opens. The cut spans the full height so BOTH lobes
+    // of the forked fluke wag as one piece instead of leaving the lower lobe
+    // frozen on the body.
     function whaleSvg(size, options) {
       const settings = options || {}
       whaleSeq += 1
       const uid = 'dshbs-whale-' + whaleSeq
       const height = Math.round((size * WHALE_VIEW.h) / WHALE_VIEW.w * 100) / 100
-      const tailShape = 'M15.15 1.4 L23.16 0 L23.16 9.4 L15.85 9.1 Z'
-      const holeShape = 'M15.75 1.4 L23.16 0 L23.16 9.4 L16.45 9.1 Z'
+      const tailShape = 'M15.2 0 L23.16 0 L23.16 17.04 L15.2 17.04 Z'
+      const holeShape = 'M15.6 0 L23.16 0 L23.16 17.04 L15.6 17.04 Z'
       return h(
         'svg',
         {
@@ -1056,7 +1059,7 @@ function saveBreachPlan(plan) {
             className: 'dshbs-whale-tail',
             clipPath: 'url(#' + uid + '-t)',
             ref: settings.tailRef || null,
-            style: { transformBox: 'view-box', transformOrigin: '15.5px 5.25px' },
+            style: { transformBox: 'view-box', transformOrigin: '15.4px 10.6px' },
           },
           h('path', { d: WHALE_PATH, fill: 'currentColor' }),
         ),
@@ -1218,9 +1221,10 @@ function saveBreachPlan(plan) {
           const beat = (roll + flick) * envelope
           if (tailRef.current) {
             const amp = 0.6 + swim * 0.4
-            const dy = beat * 1.8 * amp
-            const deg = beat * (4.6 + swim * 2.4)
-            tailRef.current.style.transform = 'translateY(' + dy.toFixed(2) + 'px) rotate(' + deg.toFixed(2) + 'deg)'
+            // A hinged fluke only swings (no translate) — sliding it up or
+            // down would pull the cut edge off the peduncle and open the seam.
+            const deg = beat * (3.2 + swim * 1.8)
+            tailRef.current.style.transform = 'rotate(' + deg.toFixed(2) + 'deg)'
           }
           const bank = (b.vy / (Math.abs(b.vx) + 46)) * 7
           const tilt = Math.max(-15, Math.min(15, bank))
