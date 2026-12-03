@@ -2428,7 +2428,8 @@ function saveBreachPlan(plan) {
       if (posY === null) cardStyle.bottom = '78px'
       else cardStyle.top = posY + 'px'
 
-      // Dock the card to an edge: hide it but for a sliver, and peek it back on hover.
+      // Dock the card to an edge: slide it fully out of view and bring it back
+      // on hover. No sliver is left behind, so nothing shows at the edge.
       const dock =
         effective.dock === 'left' ||
         effective.dock === 'right' ||
@@ -2438,11 +2439,11 @@ function saveBreachPlan(plan) {
           : ''
       const shown = dock === '' || peek || panelOpen || activeDrag === 'move'
       if (dock !== '' && !shown) {
-        if (dock === 'left') cardStyle.transform = 'translateX(calc(-100% + ' + DOCK_PEEK + 'px))'
-        else if (dock === 'right') cardStyle.transform = 'translateX(calc(100% - ' + DOCK_PEEK + 'px))'
-        else if (dock === 'top') cardStyle.transform = 'translateY(calc(-100% + ' + DOCK_PEEK_Y + 'px))'
-        else cardStyle.transform = 'translateY(calc(100% - ' + DOCK_PEEK_Y + 'px))'
-        cardStyle.opacity = 0.92
+        if (dock === 'left') cardStyle.transform = 'translateX(-100%)'
+        else if (dock === 'right') cardStyle.transform = 'translateX(100%)'
+        else if (dock === 'top') cardStyle.transform = 'translateY(-100%)'
+        else cardStyle.transform = 'translateY(100%)'
+        cardStyle.opacity = 0
       } else if (dock !== '') {
         cardStyle.transform = 'none'
       }
