@@ -1427,14 +1427,21 @@ function saveBreachPlan(plan) {
         const whale = whaleRef.current
         if (!whale) return undefined
         const RISE = 620
-        const BLOOM = 300
+        const BLOOM = 420
         const BREACH = 5700
         const SINK = 420
         const DIVE = 420
+        // The return of the small whale overlaps the sprite's dive, so the two
+        // never hard-cut: it starts coming back while the sprite is still under.
+        const returnStart = RISE + BLOOM + BREACH + SINK * 0.35
+        const returnDur = SINK * 0.65 + DIVE
         const start = performance.now()
         const flipX = !!props.flipX
-      const rawEntry = Math.max(26, Math.min(props.width - 26, props.x + 24))
-      const entryX = flipX ? props.width - rawEntry : rawEntry
+        // The hero sprite's whale is centered on the card, so the small whale
+        // converges to the card's center as it climbs: the hand-off then happens
+        // at the same x for both, instead of the vector fish exiting off to one
+        // side while the sprite blooms in the middle.
+        const entryX = Math.round(props.width * 0.5)
         let frame = 0
         let alive = true
         let splashed = false
@@ -1458,10 +1465,11 @@ function saveBreachPlan(plan) {
           return v * v * (3 - 2 * v)
         }
 
-        function place(x, y, size, angle, alpha) {
+        function place(x, y, size, angle, alpha, scaleMul) {
+          const s = (size / 64) * (scaleMul === undefined ? 1 : scaleMul)
           whale.style.transform =
             'translate3d(' + (x - size * 0.5).toFixed(2) + 'px,' + (y - size * 0.5).toFixed(2) + 'px,0) ' +
-            'rotate(' + angle.toFixed(2) + 'deg) scale(' + (size / 64).toFixed(3) + ')'
+            'rotate(' + angle.toFixed(2) + 'deg) scale(' + s.toFixed(3) + ')'
           whale.style.opacity = alpha
         }
 
@@ -1479,6 +1487,22 @@ function saveBreachPlan(plan) {
 
         function sink(value) {
           if (pixelRef.current) pixelRef.current.style.top = ((fromBottom ? boxH - pxH * 0.177 : surfaceY) + (fromBottom ? -1 : 1) * pxH * 0.30 * value).toFixed(1) + 'px'
+        }
+
+        // The small whale's re-entry pose, driven by one continuous progress
+        // spanning the tail of SINK and all of DIVE, so the return overlaps the
+        // sprite's dive and never hard-cuts.
+        function placeReturn(rp) {
+          const eased = easeInOut(clamp01(rp))
+          const level = Math.pow(1 - eased, 1.6)
+          const backY = fromBottom ? edgeY - props.size * 0.85 * eased : edgeY + props.size * 0.85 * eased
+          place(
+            entryX - 16 * eased,
+            backY,
+            props.size,
+            ((props.facing || 1) >= 0 ? 1 : -1) * (fromBottom ? -34 : 34) * level,
+            String(eased),
+          )
         }
 
         function step(now) {
@@ -1502,7 +1526,8 @@ function saveBreachPlan(plan) {
           }
 
           // 2) Hand-off at the water line: the sprite blooms in while the small
-          // fish keeps sliding under the edge (no hard cut, nothing pops).
+          // fish swells toward the sprite's whale body and fades (a continuous
+          // morph instead of a hard art swap), then keeps sliding under the edge.
           if (t < RISE + BLOOM && atlasReady) {
             if (stage !== 'bloom') {
               stage = 'bloom'
@@ -1511,7 +1536,11 @@ function saveBreachPlan(plan) {
             }
             const p = clamp01((t - RISE) / BLOOM)
             const eased = easeInOut(p)
-            place(entryX, edgeY + props.size * 0.5 * eased, props.size, riseAngle, String(1 - eased))
+            // The sprite's whale occupies ~55% of the frame; grow the vector fish
+            // toward that width so size never jumps at the hand-off.
+            const target = Math.max(1, (pxW * 0.55) / props.size)
+            const grow = 1 + (Math.min(target, 3.4) - 1) * eased
+            place(entryX, edgeY + props.size * 0.5 * eased, props.size, riseAngle, String(1 - eased), grow)
             show(0.12 + 0.88 * eased)
             sprite(Math.floor((p * BLOOM / 1000) * WHALE_ATLAS.fps))
             return
@@ -1531,7 +1560,8 @@ function saveBreachPlan(plan) {
           }
 
           // 4) The sprite dives back through the edge: it slides down under the
-          // surface and dissolves, so the exit reads like a real dive.
+          // surface and dissolves, and — once it is nearly gone — the small whale
+          // begins returning from the same water line, overlapping the dive.
           if (t < RISE + BLOOM + BREACH + SINK && atlasReady) {
             if (stage !== 'sink') {
               stage = 'sink'
@@ -1540,10 +1570,13 @@ function saveBreachPlan(plan) {
             const p = clamp01((t - RISE - BLOOM - BREACH) / SINK)
             sink(easeIn(p))
             show(1 - clamp01(p * 1.25))
+            const rp = clamp01((t - returnStart) / returnDur)
+            if (rp > 0) placeReturn(rp)
             return
           }
 
-          // 5) The small whale comes back out of the same spot head first.
+          // 5) The small whale finishes returning head first, continuing the same
+          // re-entry pose started during the sink.
           if (t < RISE + BLOOM + BREACH + SINK + DIVE) {
             if (stage !== 'surface') {
               stage = 'surface'
@@ -1551,16 +1584,15 @@ function saveBreachPlan(plan) {
               sink(1)
             }
             const p = clamp01((t - RISE - BLOOM - BREACH - SINK) / DIVE)
-            const eased = easeInOut(p)
-            const level = Math.pow(1 - eased, 1.6)
-            const backY = fromBottom ? edgeY - (props.size * 0.85) * eased : edgeY + (props.size * 0.85) * eased
-            place(
-              entryX - 16 * eased,
-              backY,
-              props.size,
-              ((props.facing || 1) >= 0 ? 1 : -1) * (fromBottom ? -34 : 34) * level,
-              String(eased),
-            )
+            const rp = clamp01((t - returnStart) / returnDur)
+            placeReturn(rp)
+            if (p >= 1 && !splashed) {
+              splashed = true
+              setSplash(true)
+              window.setTimeout(function () {
+                if (alive) doneRef.current({ x: entryX - 16, y: props.size * 0.8 })
+              }, 380)
+            }
             return
           }
 
