@@ -346,9 +346,6 @@ window.__ModuleLoader__.load({
       // allowed to leave the box.
       '.dshbs-whale-layer{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit}',
       '.dshbs-body{position:relative;z-index:2}',
-      '.dshbs-whale-hit{position:absolute;left:0;top:0;z-index:5;margin:0;padding:0;border:0;background:transparent;',
-      'cursor:pointer;border-radius:999px;opacity:0;pointer-events:none}',
-      '.dshbs-whale-hit[data-live="1"]{pointer-events:auto}',
       '.dshbs-whale{position:absolute;left:0;top:0;transform-origin:50% 62%;pointer-events:auto;cursor:pointer;opacity:.86;',
       'color:var(--dshbs-whale,#476cf0);transition:color .45s ease,filter .45s ease,opacity .3s ease;will-change:transform}',
       '.dshbs-whale::after{content:"";position:absolute;inset:-42%;border-radius:999px}',
@@ -1155,15 +1152,7 @@ window.__ModuleLoader__.load({
           const rim = Math.min(b.x, width - b.x, b.y, height - b.y) - size * 0.34
           const fade = Math.max(0, Math.min(1, rim / 13))
           whale.style.opacity = props.hidden ? '0' : (0.86 * fade).toFixed(3)
-          if (props.posRef) props.posRef.current = { x: b.x, y: b.y, facing: b.facing }
-          if (props.hitRef && props.hitRef.current) {
-            const pad = size * 0.62
-            const node = props.hitRef.current
-            node.style.width = (size * 1.24).toFixed(1) + 'px'
-            node.style.height = (size * 1.24).toFixed(1) + 'px'
-            node.style.transform = 'translate3d(' + (b.x - pad).toFixed(2) + 'px,' + (b.y - pad).toFixed(2) + 'px,0)'
-            node.setAttribute('data-live', props.hidden ? '0' : '1')
-          }
+          if (props.posRef) props.posRef.current = { x: b.x, y: b.y }
         }
 
         function seek(dt) {
@@ -1846,7 +1835,6 @@ window.__ModuleLoader__.load({
       const panelRef = React.useRef(false)
       const rippleSeq = React.useRef(0)
       const whalePos = React.useRef(null)
-      const whaleHit = React.useRef(null)
       const startle = React.useRef(null)
       const disturbTimer = React.useRef(0)
       panelRef.current = panelOpen
@@ -1946,24 +1934,10 @@ window.__ModuleLoader__.load({
         }
       }
 
-      // A tap on the fish itself: leap now, whatever the card click would do.
-      function whackWhale(event) {
-        event.stopPropagation()
-        const pos = whalePos.current
-        const at = pos || { x: width * 0.5, y: (panelOpen || height === null ? 96 : height) * 0.5 }
-        startBreach(at.x, at.y, pos ? pos.facing : 1)
-      }
-
       // A tap on the whale sends it up and out of the card, then back in.
-      function startBreach(x, y, facing) {
+      function startBreach(x, y) {
         if (breach !== null) return
-        setBreach({
-          id: Date.now(),
-          x: x,
-          y: y,
-          facing: facing || (whalePos.current ? whalePos.current.facing : 1),
-          size: Math.round(whaleSizeFor(width) * whaleScaleOf(effective)),
-        })
+        setBreach({ id: Date.now(), x: x, y: y, size: Math.round(whaleSizeFor(width) * whaleScaleOf(effective)) })
       }
 
       // Liquid pass: a travelling turbulence drags the type sideways the way a
@@ -3054,20 +3028,6 @@ window.__ModuleLoader__.load({
             ),
           ),
         ),
-        h('button', {
-          key: 'whale-hit',
-          className: 'dshbs-whale-hit',
-          ref: whaleHit,
-          type: 'button',
-          'data-dshbs-static': 'true',
-          tabIndex: -1,
-          'aria-label': translate('whale'),
-          title: translate('whaleHint'),
-          onPointerDown: function (event) {
-            event.stopPropagation()
-          },
-          onClick: whackWhale,
-        }),
         h(WhaleSwimmer, {
           width: width,
           height: panelOpen || height === null ? 96 : height,
@@ -3076,7 +3036,6 @@ window.__ModuleLoader__.load({
           hidden: breach !== null,
           calm: hovered,
           posRef: whalePos,
-          hitRef: whaleHit,
           startleRef: startle,
           spawnAt: spawn,
           onBreach: startBreach,
