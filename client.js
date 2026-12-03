@@ -366,15 +366,20 @@ window.__ModuleLoader__.load({
       '.dshbs-whale:hover{filter:drop-shadow(0 0 7px rgba(122,168,255,.5))}',
       '.dshbs-whale-layer[data-tone="night"] .dshbs-whale{filter:drop-shadow(0 0 6px rgba(96,150,255,.42))}',
       '.dshbs-card-ripple-layer{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:inherit}',
-      // Liquid ripple: bright rim, soft glow, then it dissolves as it spreads.
-      '.dshbs-wave{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:999px;',
-      'border:1.5px solid rgba(206,230,255,calc(.14 + var(--dshbs-wave-a,.5) * .6));',
-      'box-shadow:0 0 14px rgba(150,198,255,calc(var(--dshbs-wave-a,.5) * .36)),',
-      'inset 0 0 9px rgba(190,220,255,calc(var(--dshbs-wave-a,.5) * .3));',
-      'pointer-events:none;animation:dshbs-wave 2.1s cubic-bezier(.14,.6,.24,1) forwards}',
-      '@keyframes dshbs-wave{0%{opacity:calc(.16 + var(--dshbs-wave-a,.5) * .42);transform:scale(.3)}',
-      '28%{opacity:calc(.2 + var(--dshbs-wave-a,.5) * .5)}',
-      '62%{opacity:calc(.06 + var(--dshbs-wave-a,.5) * .16)}100%{opacity:0;transform:scale(9.4)}}',
+      // Liquid ripple: a soft radial ring (bright thin rim, wide fading halo)
+      // that spreads and dissolves like a drop hitting still water.
+      '.dshbs-wave{position:absolute;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:999px;',
+      'background:radial-gradient(circle at 50% 50%,',
+      'rgba(255,255,255,0) 0%,rgba(255,255,255,0) 55%,',
+      'rgba(214,236,255,calc(var(--dshbs-wave-a,.5) * .85)) 66%,',
+      'rgba(160,206,255,calc(var(--dshbs-wave-a,.5) * .4)) 74%,',
+      'rgba(150,198,255,0) 84%);',
+      'box-shadow:0 0 22px rgba(150,198,255,calc(var(--dshbs-wave-a,.5) * .28));',
+      'pointer-events:none;animation:dshbs-wave 2.2s cubic-bezier(.14,.6,.24,1) forwards}',
+      '@keyframes dshbs-wave{0%{opacity:0;transform:scale(.18)}',
+      '22%{opacity:calc(.3 + var(--dshbs-wave-a,.5) * .6)}',
+      '60%{opacity:calc(.14 + var(--dshbs-wave-a,.5) * .24)}',
+      '100%{opacity:0;transform:scale(8.6)}}',
       '.dshbs-body.dshbs-liquid{filter:url(#dshbs-liquid-filter)}',
       '.dshbs-filter-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}',
       '.dshbs-breach{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:visible}',
@@ -2101,7 +2106,10 @@ function saveBreachPlan(plan) {
           // Smooth bell so the water rises and settles instead of snapping.
           const bell = Math.pow(Math.sin(Math.PI * t), 1.6)
           disp.setAttribute('scale', (peak * bell).toFixed(2))
-          turb.setAttribute('baseFrequency', (0.007 + 0.018 * t).toFixed(4) + ' 0.015')
+          // Isotropic noise (same x/y frequency) so the wobble reads as a
+          // round disturbance, not horizontal streaks.
+          const f = (0.008 + 0.016 * t).toFixed(4)
+          turb.setAttribute('baseFrequency', f + ' ' + f)
           if (t < 1) disturbTimer.current = requestAnimationFrame(tick)
           else setLiquidOn(false)
         }
@@ -3102,7 +3110,7 @@ function saveBreachPlan(plan) {
               h('feTurbulence', {
                 ref: turbRef,
                 type: 'fractalNoise',
-                baseFrequency: '0.008 0.016',
+                baseFrequency: '0.008 0.008',
                 numOctaves: 2,
                 seed: 3,
                 result: 'noise',
