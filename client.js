@@ -368,8 +368,8 @@ window.__ModuleLoader__.load({
       // The hero sprite sits with its water line exactly on the card's top edge,
       // so it blooms out of the same boundary the small whale crossed.
       '.dshbs-pixel{position:absolute;pointer-events:none;background-repeat:no-repeat;',
-      'image-rendering:pixelated;filter:grayscale(1) brightness(1.9) contrast(1.02) opacity(.92);',
-      'mix-blend-mode:screen;will-change:background-position,opacity}',
+      'image-rendering:pixelated;filter:brightness(1.06) contrast(1.04) saturate(1.05) opacity(.96);',
+      'mix-blend-mode:screen;will-change:background-position,opacity,top}',
       '.dshbs-surface{position:absolute;left:0;right:0;top:-1px;height:2px;pointer-events:none;',
       'background:linear-gradient(90deg,transparent,rgba(206,232,255,.72),transparent);',
       'box-shadow:0 0 14px rgba(168,208,255,.45);border-radius:2px}',
@@ -947,14 +947,16 @@ window.__ModuleLoader__.load({
     let whaleSeq = 0
     let mountBreachShown = false
 
-    // The mark stays whole; the flukes are a second copy that only shows where
-    // a narrow gradient mask fades in. Holding the pivot on the peduncle keeps
-    // the seam glued, so the tail can beat without the body ever splitting.
+    // Two pieces, cut once at the peduncle: the body drops a wedge and the
+    // flukes own it back with a narrow overlap, so the seam stays welded while
+    // the tail swings. That reads as a hinged tail instead of a sliced mark.
     function whaleSvg(size, options) {
       const settings = options || {}
       whaleSeq += 1
       const uid = 'dshbs-whale-' + whaleSeq
       const height = Math.round((size * WHALE_VIEW.h) / WHALE_VIEW.w * 100) / 100
+      const tailShape = 'M12.2 0 L23.16 0 L23.16 11.6 L13.0 10.0 Z'
+      const holeShape = 'M13.1 0 L23.16 0 L23.16 11.6 L13.9 10.0 Z'
       return h(
         'svg',
         {
@@ -967,32 +969,22 @@ window.__ModuleLoader__.load({
         h(
           'defs',
           null,
-          h(
-            'linearGradient',
-            { id: uid + '-g', x1: 11.4, y1: 0, x2: 13.1, y2: 0, gradientUnits: 'userSpaceOnUse' },
-            h('stop', { offset: '0', stopColor: '#000' }),
-            h('stop', { offset: '1', stopColor: '#fff' }),
-          ),
-          h(
-            'mask',
-            { id: uid + '-m', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: WHALE_VIEW.w, height: WHALE_VIEW.h },
-            h('rect', { x: 0, y: 0, width: WHALE_VIEW.w, height: WHALE_VIEW.h, fill: 'url(#' + uid + '-g)' }),
-          ),
+          h('clipPath', { id: uid + '-t' }, h('path', { d: tailShape })),
+          h('clipPath', { id: uid + '-b' }, h('path', { d: 'M0 0 H23.16 V17.04 H0 Z ' + holeShape, clipRule: 'evenodd' })),
         ),
-        h('path', { d: WHALE_PATH, fill: 'currentColor' }),
+        h('g', { clipPath: 'url(#' + uid + '-b)' }, h('path', { d: WHALE_PATH, fill: 'currentColor' })),
         h(
           'g',
           {
             className: 'dshbs-whale-tail',
-            mask: 'url(#' + uid + '-m)',
+            clipPath: 'url(#' + uid + '-t)',
             ref: settings.tailRef || null,
-            style: { transformBox: 'view-box', transformOrigin: '14.1px 9.1px' },
+            style: { transformBox: 'view-box', transformOrigin: '13px 10px' },
           },
           h('path', { d: WHALE_PATH, fill: 'currentColor' }),
         ),
       )
     }
-
 
     function prefersReducedMotion() {
       try {
@@ -1064,6 +1056,18 @@ window.__ModuleLoader__.load({
         bodyRef.current.tx = bodyRef.current.x
         bodyRef.current.ty = bodyRef.current.y
       }
+      const spawnRef = React.useRef(null)
+      if (props.spawnAt && bodyRef.current && spawnRef.current !== props.spawnAt.id) {
+        spawnRef.current = props.spawnAt.id
+        const inward = props.spawnAt.x < (props.width || 0) / 2 ? 1 : -1
+        bodyRef.current.x = Math.max(8, Math.min((props.width || 0) - 8, props.spawnAt.x))
+        bodyRef.current.y = Math.max(8, Math.min((props.height || 0) - 8, props.spawnAt.y))
+        bodyRef.current.vx = inward * 46
+        bodyRef.current.vy = 64
+        bodyRef.current.tx = bodyRef.current.x + inward * 40
+        bodyRef.current.ty = Math.min((props.height || 0) - 10, bodyRef.current.y + 26)
+        bodyRef.current.next = performance.now() + 1800
+      }
 
       React.useEffect(function () {
         const whale = whaleRef.current
@@ -1095,9 +1099,9 @@ window.__ModuleLoader__.load({
           const envelope = Math.pow(Math.max(0, Math.sin(b.wagPhase * 0.42)), 1.5)
           const beat = Math.sin(b.wagPhase * 3.4) * envelope
           if (tailRef.current) {
-            const amp = 0.6 + swim * 0.4
-            const dy = beat * 1.8 * amp
-            const deg = beat * (4.6 + swim * 2.4)
+            const amp = 0.65 + swim * 0.35
+            const dy = beat * 0.7 * amp
+            const deg = beat * (3.4 + swim * 1.2)
             tailRef.current.style.transform = 'translateY(' + dy.toFixed(2) + 'px) rotate(' + deg.toFixed(2) + 'deg)'
           }
           const bank = beat * 1.8 + (b.vy / (Math.abs(b.vx) + 46)) * 7
@@ -1227,13 +1231,14 @@ window.__ModuleLoader__.load({
       )
     }
 
-    // One shot: the small whale swims up, and instead of popping into the
-    // sprite, it dissolves through the top edge while the hero sprite blooms
-    // out of the same water line; the fall blends back the same way.
+    // One shot: the fish swims up on a diagonal, hands over to the hero
+    // sprite exactly at the water line, and after the sprite dives back under
+    // the edge the small whale comes back out of the same spot head first.
     function BreachWhale(props) {
       const whaleRef = React.useRef(null)
       const pixelRef = React.useRef(null)
       const [splash, setSplash] = React.useState(false)
+      const [atlasReady, setAtlasReady] = React.useState(false)
       const doneRef = React.useRef(props.onDone)
       doneRef.current = props.onDone
       const atlas = whaleAtlasUrl()
@@ -1241,13 +1246,31 @@ window.__ModuleLoader__.load({
       const pxH = Math.round((pxW * WHALE_ATLAS.height) / WHALE_ATLAS.width)
 
       React.useEffect(function () {
+        if (!atlas) return undefined
+        let alive = true
+        const probe = new Image()
+        probe.onload = function () {
+          if (alive) setAtlasReady(true)
+        }
+        probe.onerror = function () {
+          if (alive) setAtlasReady(false)
+        }
+        probe.src = atlas
+        return function () {
+          alive = false
+        }
+      }, [atlas])
+
+      React.useEffect(function () {
         const whale = whaleRef.current
         if (!whale) return undefined
-        const surface = props.surface
-        const RISE = 460
-        const BREACH = 2520
-        const DIVE = 520
+        const RISE = 620
+        const BLOOM = 300
+        const BREACH = 2650
+        const SINK = 420
+        const DIVE = 420
         const start = performance.now()
+        const entryX = Math.max(26, Math.min(props.width - 26, props.x + 24))
         let frame = 0
         let alive = true
         let splashed = false
@@ -1258,19 +1281,24 @@ window.__ModuleLoader__.load({
         }
 
         function easeOut(t) {
-          return 1 - Math.pow(1 - clamp01(t), 2.1)
+          return 1 - Math.pow(1 - clamp01(t), 2.2)
         }
 
         function easeIn(t) {
           const v = clamp01(t)
-          return v * v * 1.9
+          return v * v * 1.8
         }
 
-        function place(x, y, size, angle, visible) {
+        function easeInOut(t) {
+          const v = clamp01(t)
+          return v * v * (3 - 2 * v)
+        }
+
+        function place(x, y, size, angle, alpha) {
           whale.style.transform =
             'translate3d(' + (x - size * 0.5).toFixed(2) + 'px,' + (y - size * 0.5).toFixed(2) + 'px,0) ' +
             'rotate(' + angle.toFixed(2) + 'deg) scale(' + (size / 64).toFixed(3) + ')'
-          whale.style.opacity = visible
+          whale.style.opacity = alpha
         }
 
         function sprite(index) {
@@ -1281,8 +1309,12 @@ window.__ModuleLoader__.load({
           node.style.backgroundPosition = (-col * pxW).toFixed(0) + 'px ' + (-row * pxH).toFixed(0) + 'px'
         }
 
-        function show(node, value) {
-          if (node) node.style.opacity = value.toFixed(3)
+        function show(value) {
+          if (pixelRef.current) pixelRef.current.style.opacity = value.toFixed(3)
+        }
+
+        function sink(value) {
+          if (pixelRef.current) pixelRef.current.style.top = (-pxH + pxH * 0.34 * value).toFixed(1) + 'px'
         }
 
         function step(now) {
@@ -1290,42 +1322,73 @@ window.__ModuleLoader__.load({
           frame = requestAnimationFrame(step)
           const t = now - start
 
+          // 1) Slight diagonal run-up: the fish climbs toward the edge while
+          // it turns into the jump, instead of going straight up.
           if (t < RISE) {
             if (stage !== 'rise') {
               stage = 'rise'
-              show(pixelRef.current, 0)
+              show(0)
+              sink(0)
             }
             const p = easeOut(t / RISE)
-            place(props.x, props.y + (6 - props.y) * p, props.size, -18 * p, '1')
+            const x = props.x + (entryX - props.x) * p
+            const y = props.y + (4 - props.y) * p
+            place(x, y, props.size, -26 * p, '1')
             return
           }
 
-          if (t < RISE + BREACH && atlas) {
-            if (stage !== 'breach') {
-              stage = 'breach'
+          // 2) Hand-off at the water line: the sprite blooms in while the small
+          // fish keeps sliding under the edge (no hard cut, nothing pops).
+          if (t < RISE + BLOOM && atlasReady) {
+            if (stage !== 'bloom') {
+              stage = 'bloom'
               sprite(0)
+              sink(0)
             }
-            const local = t - RISE
-            const bloom = clamp01(local / 340)
-            const sink = clamp01(local / 260)
-            const size = props.size
-            place(props.x, 6 - size * 0.35 * sink, size, -18 - 6 * sink, String(1 - sink))
-            show(pixelRef.current, String(0.15 + 0.85 * bloom))
+            const p = clamp01((t - RISE) / BLOOM)
+            const eased = easeInOut(p)
+            place(entryX, 4 + props.size * 0.5 * eased, props.size, -26, String(1 - eased))
+            show(0.12 + 0.88 * eased)
+            sprite(Math.floor((p * BLOOM / 1000) * WHALE_ATLAS.fps))
+            return
+          }
+
+          // 3) The hero sprite owns the leap.
+          if (t < RISE + BLOOM + BREACH && atlasReady) {
+            if (stage !== 'leap') {
+              stage = 'leap'
+              show(1)
+            }
+            const local = t - RISE - BLOOM
+            place(entryX, 4 + props.size * 0.5, props.size, -26, '0')
             const frames = Math.floor((local / 1000) * WHALE_ATLAS.fps)
             sprite(Math.min(WHALE_ATLAS.frames - 1, frames))
             return
           }
 
-          if (t < RISE + BREACH + DIVE) {
-            if (stage !== 'dive') {
-              stage = 'dive'
-              sprite(0)
+          // 4) The sprite dives back through the edge: it slides down under the
+          // surface and dissolves, so the exit reads like a real dive.
+          if (t < RISE + BLOOM + BREACH + SINK && atlasReady) {
+            if (stage !== 'sink') {
+              stage = 'sink'
+              sprite(WHALE_ATLAS.frames - 1)
             }
-            const local = t - RISE - BREACH
-            const fade = clamp01(local / 300)
-            const drop = easeIn(local / DIVE)
-            show(pixelRef.current, String(1 - clamp01(local / 220)))
-            place(props.x, -8 + (surface + 8) * drop, props.size, 14 * drop, String(0.2 + 0.8 * fade))
+            const p = clamp01((t - RISE - BLOOM - BREACH) / SINK)
+            sink(easeIn(p))
+            show(1 - clamp01(p * 1.25))
+            return
+          }
+
+          // 5) The small whale comes back out of the same spot head first.
+          if (t < RISE + BLOOM + BREACH + SINK + DIVE) {
+            if (stage !== 'surface') {
+              stage = 'surface'
+              show(0)
+              sink(1)
+            }
+            const p = clamp01((t - RISE - BLOOM - BREACH - SINK) / DIVE)
+            const eased = easeInOut(p)
+            place(entryX - 16 * eased, 2 + (props.size * 0.75) * eased, props.size, 24 * eased, String(eased))
             return
           }
 
@@ -1333,32 +1396,29 @@ window.__ModuleLoader__.load({
             splashed = true
             setSplash(true)
             window.setTimeout(function () {
-              if (alive) doneRef.current()
-            }, 420)
+              if (alive) doneRef.current({ x: entryX - 16, y: props.size * 0.8 })
+            }, 380)
           }
         }
 
-        // Vector fallback when the shell bundle is unavailable: a plain arc.
-        if (!atlas) {
+        if (!atlasReady) {
+          // Vector fallback: a soft arc so a missing sprite still reads as a leap.
           const origin = { x: props.x, y: props.y, size: props.size }
-          const control = { x: origin.x, y: -props.height * 0.4 }
-          const end = { x: origin.x, y: surface }
           const fallbackStart = performance.now()
           function arc() {
             if (!alive) return
             frame = requestAnimationFrame(arc)
-            const raw = Math.min(1, (performance.now() - fallbackStart) / 1500)
+            const raw = Math.min(1, (performance.now() - fallbackStart) / 1400)
             const p = easeOut(raw)
-            const x = (1 - p) * (1 - p) * origin.x + 2 * (1 - p) * p * control.x + p * p * end.x
-            const y = (1 - p) * (1 - p) * origin.y + 2 * (1 - p) * p * control.y + p * p * end.y
-            const size = origin.size + (origin.size * 2.2 - origin.size) * Math.sin(Math.PI * raw)
-            place(x, y, size, -30 + 60 * p, '1')
+            const x = origin.x + (entryX - origin.x) * p
+            const y = origin.y + (-origin.size * 1.15 - origin.y) * p + (props.size * 0.8) * p * p
+            place(x, y, origin.size + origin.size * 1.1 * Math.sin(Math.PI * raw), -32 + 64 * p, '1')
             if (raw >= 1 && !splashed) {
               splashed = true
               setSplash(true)
               window.setTimeout(function () {
-                if (alive) doneRef.current()
-              }, 420)
+                if (alive) doneRef.current({ x: entryX, y: props.size * 0.8 })
+              }, 380)
             }
           }
           frame = requestAnimationFrame(arc)
@@ -1374,7 +1434,7 @@ window.__ModuleLoader__.load({
           alive = false
           cancelAnimationFrame(frame)
         }
-      }, [props.x, props.y, props.size, props.surface, props.width, atlas, pxW, pxH])
+      }, [props.x, props.y, props.size, props.height, props.width, atlas, atlasReady, pxW, pxH])
 
       const rings = splash
         ? [0, 140, 280].map(function (delay, index) {
@@ -1411,7 +1471,7 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
-        { className: 'dshbs-breach', 'data-dshbs-static': 'true' },
+        { className: 'dshbs-breach', 'data-dshbs-static': 'true', 'data-atlas': atlas ? '1' : '0' },
         atlas
           ? h('div', {
               className: 'dshbs-pixel',
@@ -1680,6 +1740,7 @@ window.__ModuleLoader__.load({
       const [platformPage, setPlatformPage] = React.useState(null)
       const [breach, setBreach] = React.useState(null)
       const [cardRipples, setCardRipples] = React.useState([])
+      const [spawn, setSpawn] = React.useState(null)
       const [disturb, setDisturb] = React.useState(null)
       const [liquidOn, setLiquidOn] = React.useState(false)
       const dispRef = React.useRef(null)
@@ -1803,6 +1864,7 @@ window.__ModuleLoader__.load({
 
       // A tap on the whale sends it up and out of the card, then back in.
       function startBreach(x, y) {
+        if (breach !== null) return
         setBreach({ id: Date.now(), x: x, y: y, size: Math.round(whaleSizeFor(width) * whaleScaleOf(effective)) })
       }
 
@@ -1814,17 +1876,17 @@ window.__ModuleLoader__.load({
         if (!disp || !turb) return
         setLiquidOn(true)
         const start = performance.now()
-        const duration = 760
+        const duration = 900
         const power = Math.max(0, Math.min(1, strength))
-        const peak = 3 + power * 8
+        const peak = 2.2 + power * 5
         if (disturbTimer.current) cancelAnimationFrame(disturbTimer.current)
         function tick(now) {
           if (!alive.current) return
           const t = Math.max(0, Math.min(1, (now - start) / duration))
-          const wob = Math.sin(Math.PI * t)
-          disp.setAttribute('scale', (peak * wob * (0.72 + Math.random() * 0.28)).toFixed(2))
-          turb.setAttribute('baseFrequency', (0.006 + 0.03 * t).toFixed(4) + ' 0.016')
-          turb.setAttribute('seed', String(3 + Math.round(t * 6)))
+          // Smooth bell so the water rises and settles instead of snapping.
+          const bell = Math.pow(Math.sin(Math.PI * t), 1.6)
+          disp.setAttribute('scale', (peak * bell).toFixed(2))
+          turb.setAttribute('baseFrequency', (0.007 + 0.018 * t).toFixed(4) + ' 0.015')
           if (t < 1) disturbTimer.current = requestAnimationFrame(tick)
           else setLiquidOn(false)
         }
@@ -2903,6 +2965,7 @@ window.__ModuleLoader__.load({
           calm: hovered,
           posRef: whalePos,
           startleRef: startle,
+          spawnAt: spawn,
           onBreach: startBreach,
         }),
         breach
@@ -2914,7 +2977,8 @@ window.__ModuleLoader__.load({
               y: breach.y,
               size: breach.size,
               surface: (panelOpen || height === null ? 96 : height) * 0.62,
-              onDone: function () {
+              onDone: function (point) {
+                setSpawn({ id: Date.now(), x: point.x, y: point.y })
                 setBreach(null)
               },
             })
