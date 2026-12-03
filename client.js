@@ -1714,7 +1714,7 @@ window.__ModuleLoader__.load({
         prefs.whaleColor = String(source.whaleColor).toLowerCase()
       }
       const x = clampNumber(source.x, -8000, 16000)
-      const y = clampNumber(source.y, -8000, 16000)
+      const y = Math.max(48, clampNumber(source.y, -8000, 16000))
       const w = clampNumber(source.w, MIN_W, MAX_W)
       const height = clampNumber(source.h, MIN_H, MAX_H)
       if (x !== null) prefs.x = x
