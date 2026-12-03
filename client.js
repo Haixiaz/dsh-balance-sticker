@@ -1184,7 +1184,7 @@ function saveBreachPlan(plan) {
       canvas.width = pxW
       canvas.height = pxH
       const ink = canvas.getContext('2d')
-      const fontSize = Math.max(6, Math.round(pxW / 32))
+      const fontSize = Math.max(5, Math.round(pxW / 20))
       ink.font = '500 ' + fontSize + 'px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
       ink.textBaseline = 'middle'
       ink.fillStyle = color
