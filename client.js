@@ -969,6 +969,13 @@ window.__ModuleLoader__.load({
       componentDidCatch(error) {
         try {
           console.warn('[dsh-balance-sticker]', error)
+          const host = document.querySelector('[data-dshbs-host]')
+          if (host) {
+            host.setAttribute(
+              'data-dshbs-error',
+              String((error && (error.stack || error.message)) || error).slice(0, 600),
+            )
+          }
         } catch (ignored) {}
         const self = this
         window.setTimeout(function () {
