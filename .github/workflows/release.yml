@@ -1,7 +1,8 @@
 name: release
 
 # 打 tag（v*）即自动打包并发布 Release。
-# 包内容严格来自 package.json 的 files 清单，避免把开发脚本/截图带进安装包。
+# 包内容严格来自 package.json 的 files 清单，避免把开发脚本/截图带进安装包；
+# 安装包里没有 docs/screenshots/，因此打包前会把 README 里的截图区段剥掉。
 
 on:
   push:
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: '要发布的 tag（例如 v1.0.1）'
+        description: '要发布的 tag（例如 v1.0.2）'
         required: true
 
 permissions:
@@ -50,33 +51,28 @@ jobs:
           node --check client.js
           node -e "JSON.parse(require('fs').readFileSync('package.json','utf8')); console.log('package.json ok')"
 
-      - name: Build plugin zip
+      - name: Build plugin zip (README screenshots stripped)
         run: |
           set -euo pipefail
           NAME="${{ steps.meta.outputs.zip }}"
-          mkdir -p "dist/dsh-balance-sticker"
-          cp package.json index.js client.js cordis.patch.yml icon.svg LICENSE README.md "dist/dsh-balance-sticker/"
           mkdir -p "dist/dsh-balance-sticker/locale"
+          cp package.json index.js client.js cordis.patch.yml icon.svg LICENSE README.md "dist/dsh-balance-sticker/"
           cp locale/*.json "dist/dsh-balance-sticker/locale/"
-          (cd dist && zip -r "../$NAME" dsh-balance-sticker)
-          unzip -l "$NAME"
-
-      - name: Strip README screenshots
-        run: |
-          set -euo pipefail
           node - <<'NODE'
           const fs = require('fs')
           const p = 'dist/dsh-balance-sticker/README.md'
           const before = fs.readFileSync(p, 'utf8')
-          // 安装包里没有 docs/screenshots/，把标记区段与任何引用它的行一起去掉，避免空图链接。
           let md = before.replace(/<!-- screenshots:start -->[\s\S]*?<!-- screenshots:end -->\n?/g, '')
-          md = md
-            .split('\n')
-            .filter((line) => !line.includes('docs/screenshots/'))
-            .join('\n')
+          md = md.split('\n').filter((line) => !line.includes('docs/screenshots/')).join('\n')
           fs.writeFileSync(p, md)
           console.log(`README ${Buffer.byteLength(before)} -> ${Buffer.byteLength(md)} bytes`)
+          if (md.includes('docs/screenshots')) {
+            console.error('::error::README 仍引用 docs/screenshots/，安装包里会是空图链接')
+            process.exit(1)
+          }
           NODE
+          (cd dist && zip -r "../$NAME" dsh-balance-sticker)
+          unzip -l "$NAME"
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
