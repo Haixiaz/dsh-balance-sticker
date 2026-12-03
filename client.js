@@ -1954,6 +1954,17 @@ function saveBreachPlan(plan) {
         return ''
       }
 
+      function dockAtPointer(px, py) {
+        if (prefsRef.current && prefsRef.current.edgeHide === false) return ''
+        const viewWidth = window.innerWidth || 1280
+        const viewHeight = window.innerHeight || 800
+        if (px <= EDGE_SNAP) return 'left'
+        if (px >= viewWidth - EDGE_SNAP) return 'right'
+        if (py <= EDGE_SNAP + 40) return 'top'
+        if (py >= viewHeight - EDGE_SNAP) return 'bottom'
+        return ''
+      }
+
       function hoverIn() {
         if (!(prefsRef.current && prefsRef.current.dock)) return
         window.clearTimeout(peekTimer.current)
@@ -2121,6 +2132,9 @@ function saveBreachPlan(plan) {
         const deltaX = event.clientX - start.pointerX
         const deltaY = event.clientY - start.pointerY
         if (Math.abs(deltaX) + Math.abs(deltaY) > 3) start.moved = true
+        start.atX = event.clientX
+        start.atY = event.clientY
+        start.travel = Math.max(Math.abs(deltaX) + Math.abs(deltaY), start.travel || 0)
         const viewWidth = window.innerWidth || 1280
         const viewHeight = window.innerHeight || 800
         if (start.mode === 'move') {
@@ -2147,12 +2161,14 @@ function saveBreachPlan(plan) {
         suppressClick.current = Boolean(finished && finished.moved)
         setActiveDrag('')
         const base = prefsRef.current || DEFAULTS
-        if (finished && finished.moved && finished.mode === 'move' && !base.dock) {
+        if (finished && finished.moved && finished.mode === 'move' && !base.dock && finished.travel > 10) {
           const viewWidth = window.innerWidth || 1280
           const viewHeight = window.innerHeight || 800
-          const x = base.x === undefined ? 14 : base.x
-          const y = base.y === undefined ? viewHeight - 78 - finished.h : base.y
-          const dock = dockAt(x, y, finished.w, finished.h)
+          // Dock by where the pointer was released, not by where the card sat:
+          // a plain click on a card resting near the edge must never dock it.
+          const px = finished.atX === undefined ? 0 : finished.atX
+          const py = finished.atY === undefined ? 0 : finished.atY
+          const dock = dockAtPointer(px, py)
           if (dock) {
             const patch = { dock: dock }
             if (dock === 'left') patch.x = 0
@@ -2955,7 +2971,7 @@ function saveBreachPlan(plan) {
       const probeTop = posY === null ? viewport.h - 78 - probeH : posY
       const breachFromBottom = probeTop + probeH / 2 < viewport.h / 2
       const halfLeft = probeLeft + probeW / 2 < viewport.w / 2
-      const homeFacing = halfLeft ? 1 : -1
+      const homeFacing = halfLeft ? -1 : 1
 
       const card = h(
         'div',
@@ -3178,7 +3194,7 @@ function saveBreachPlan(plan) {
           ? h(BreachWhale, {
               key: breach.id,
               fromBottom: breachFromBottom,
-              flipX: !halfLeft,
+              flipX: halfLeft,
               width: width,
               height: panelOpen || height === null ? 96 : height,
               x: breach.x,
