@@ -958,6 +958,32 @@ window.__ModuleLoader__.load({
     }
 
     let whaleSeq = 0
+
+    // Last line of defence: a render error used to blank the whole card, which
+    // reads as "the sticker vanished". swallow it and retry a moment later.
+    class StickerBoundary extends React.Component {
+      constructor(props) {
+        super(props)
+        this.state = { failed: false }
+      }
+      componentDidCatch(error) {
+        try {
+          console.warn('[dsh-balance-sticker]', error)
+        } catch (ignored) {}
+        const self = this
+        window.setTimeout(function () {
+          try {
+            self.setState({ failed: false })
+          } catch (ignored) {}
+        }, 2500)
+      }
+      render() {
+        return this.state.failed ? null : this.props.children
+      }
+    }
+    StickerBoundary.getDerivedStateFromError = function () {
+      return { failed: true }
+    }
     let mountBreachShown = false
 
 // Two breach windows per day: one chance every 6 hours, local midnight based.
@@ -3202,8 +3228,12 @@ function saveBreachPlan(plan) {
               size: breach.size,
               surface: (panelOpen || height === null ? 96 : height) * 0.62,
               onDone: function (point) {
-                setSpawn({ id: Date.now(), x: point.x, y: point.y })
+                const spot =
+                  point && isFinite(point.x) && isFinite(point.y)
+                    ? point
+                    : { x: width * 0.5, y: (height === null ? 94 : height) * 0.62 }
                 setBreach(null)
+                setSpawn({ id: Date.now(), x: spot.x, y: spot.y })
               },
             })
           : null,
@@ -3273,7 +3303,7 @@ function saveBreachPlan(plan) {
               const host = ensureHost()
               if (host) {
                 const root = reactDomClient.createRoot(host)
-                root.render(h(Sticker, null))
+                root.render(h(StickerBoundary, null, h(Sticker, null)))
                 unmount = function () {
                   root.unmount()
                 }
