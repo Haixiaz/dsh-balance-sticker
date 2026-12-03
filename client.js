@@ -22,7 +22,7 @@ window.__ModuleLoader__.load({
     const PREFS_KEY = 'dsh-balance-sticker.prefs.v2'
     const POLL_MS = 60000
     const STYLE_TAG = 'style[data-plugin-css="balance-sticker"]'
-    const CLIENT_REV = '2026-12-01.r3'
+    const CLIENT_REV = '2026-12-03.r1'
     const DEFAULT_W = 236
     // Fallback observer latitude (deg north) used when automatic detection fails.
     const FALLBACK_LAT = 30
@@ -64,14 +64,30 @@ window.__ModuleLoader__.load({
       peakColor: '#f0a63c',
       offColor: '#9aa4b2',
       offLabel: 'standard',
-      glassDay: 0.3,
-      glassNight: 0.62,
+      glassDay: 0.46,
+      glassNight: 0.68,
       blur: 14,
       panelAlpha: 94,
       toneMode: 'auto',
       scaleLock: false,
       lat: 'auto',
+      edgeHide: true,
+      dock: '',
+      moonLock: false,
+      moonPhase: null,
+      moonTilt: null,
     }
+
+    // The DeepSeek whale mark, the same glyph the welcome hero draws. Inlined as a
+    // path so the sticker never has to fetch an asset.
+    const WHALE_VIEW = { w: 23.16, h: 17.04 }
+    const WHALE_PATH =
+      "M22.9168 1.43018C22.6713 1.31018 22.5658 1.53918 22.4223 1.65519C22.3733 1.69269 22.3318 1.74169 22.2903 1.78669C21.9317 2.1697 21.5127 2.42121 20.9657 2.39121C20.1657 2.34621 19.4827 2.59771 18.8787 3.20973C18.7502 2.45521 18.3236 2.0047 17.6746 1.71569C17.3351 1.56568 16.9916 1.41518 16.7536 1.08867C16.5876 0.856163 16.5421 0.597155 16.4591 0.341647C16.4061 0.187643 16.3536 0.0301382 16.1761 0.00363739C15.9836 -0.0263635 15.9081 0.135141 15.8326 0.270145C15.5306 0.822162 15.4136 1.43018 15.4251 2.0462C15.4516 3.43174 16.0366 4.53527 17.1991 5.3203C17.3311 5.4103 17.3651 5.5003 17.3236 5.63181C17.2441 5.90231 17.1501 6.16482 17.0671 6.43533C17.0141 6.60784 16.9351 6.64584 16.7501 6.57033C16.1121 6.30383 15.5611 5.90931 15.074 5.4328C14.2475 4.63328 13.5 3.75075 12.568 3.05973C12.349 2.89822 12.13 2.74822 11.9034 2.60522C10.9524 1.68169 12.028 0.923165 12.277 0.833162C12.5375 0.739159 12.3675 0.41615 11.5259 0.42015C10.6844 0.42365 9.91439 0.705658 8.93286 1.08117C8.78935 1.13767 8.63835 1.17867 8.48384 1.21267C7.59332 1.04367 6.66829 1.00617 5.70226 1.11517C3.88321 1.31768 2.43016 2.1777 1.36213 3.64575C0.0790928 5.4103 -0.222916 7.41536 0.146595 9.50642C0.535106 11.7105 1.66014 13.535 3.38869 14.9616C5.18125 16.4406 7.24581 17.1657 9.60138 17.0266C11.0319 16.9441 12.6245 16.7526 14.421 15.2321C14.874 15.4576 15.3496 15.5476 16.1381 15.6151C16.7456 15.6716 17.3306 15.5851 17.7836 15.4911C18.4931 15.3411 18.4441 14.6841 18.1876 14.5636C16.1081 13.595 16.5646 13.9891 16.1496 13.67C17.2061 12.42 18.8202 10.1979 19.3182 7.17235C19.3672 6.83834 19.4297 6.36783 19.4222 6.09732C19.4182 5.93231 19.4562 5.86831 19.6447 5.84931C20.1657 5.78931 20.6712 5.64681 21.1357 5.3913C22.4833 4.65528 23.0268 3.44624 23.1548 1.9972C23.1738 1.77569 23.1508 1.54668 22.9168 1.43018ZM11.1749 14.4736C9.15936 12.889 8.18184 12.3675 7.77832 12.39C7.40081 12.4125 7.46881 12.8445 7.55182 13.126C7.63882 13.404 7.75182 13.5955 7.91033 13.8396C8.01983 14.0011 8.09533 14.2411 7.80083 14.4216C7.15181 14.8231 6.02327 14.2866 5.97027 14.2601C4.65673 13.4865 3.5587 12.4655 2.78467 11.069C2.03715 9.72493 1.60314 8.28289 1.53164 6.74384C1.51264 6.37233 1.62214 6.24082 1.99215 6.17332C2.47916 6.08332 2.98118 6.06432 3.46769 6.13582C5.52476 6.43633 7.27581 7.35586 8.74385 8.8129C9.58188 9.64243 10.2159 10.634 10.8689 11.6025C11.5634 12.631 12.3105 13.611 13.262 14.4146C13.598 14.6961 13.866 14.9101 14.1225 15.0681C13.349 15.1546 12.058 15.1731 11.1749 14.4746L11.1749 14.4736ZM12.141 8.25988C12.141 8.09488 12.273 7.96338 12.439 7.96338C12.4765 7.96338 12.5105 7.97088 12.541 7.98188C12.5825 7.99688 12.6205 8.01938 12.6505 8.05338C12.7035 8.10588 12.7335 8.18088 12.7335 8.25988C12.7335 8.42489 12.6015 8.55639 12.4355 8.55639C12.2695 8.55639 12.141 8.42489 12.141 8.25988ZM15.1415 9.79893C14.949 9.87793 14.7565 9.94544 14.5715 9.95294C14.2845 9.96794 13.9715 9.85143 13.8015 9.70893C13.5375 9.48742 13.3485 9.36342 13.2695 8.97691C13.2355 8.8119 13.2545 8.55639 13.2845 8.40989C13.3525 8.09438 13.277 7.89187 13.0545 7.70787C12.8735 7.55786 12.643 7.51636 12.39 7.51636C12.2955 7.51636 12.209 7.47486 12.1445 7.44136C12.039 7.38886 11.9519 7.25735 12.035 7.09585C12.0615 7.04335 12.19 6.91584 12.22 6.89334C12.5635 6.69784 12.9595 6.76184 13.326 6.90834C13.6655 7.04735 13.9225 7.30236 14.292 7.66287C14.6695 8.09838 14.7375 8.21838 14.9525 8.54539C15.1225 8.8009 15.277 9.06341 15.3831 9.36392C15.4471 9.55142 15.3641 9.70493 15.1415 9.79893Z"
+    const PIN_SIZE = 20
+    const WHALE_RATIO = 1.36
+    const DOCK_PEEK = 12
+    const EDGE_SNAP = 16
+    const RIPPLE_MS = 1100
 
     const ZH = {
       title: '余额',
@@ -106,7 +122,21 @@ window.__ModuleLoader__.load({
       scaleMode: '尺寸',
       scaleAuto: '自适应',
       scaleLock: '固定',
-      dragHint: '拖动移动 · 右下角缩放 · 点击刷新',
+      dragHint: '拖动移动 · 右下角缩放 · 点击刷新 · 点鲸鱼让它游一圈',
+      edgeHide: '贴边隐藏',
+      edgeHideOn: '开启',
+      edgeHideOff: '关闭',
+      whale: '鲸鱼',
+      whaleHint: '点我，它就会游一圈',
+      moon: '月亮',
+      moonFollow: '跟随',
+      moonLocked: '锁定',
+      moonPhaseLabel: '月相',
+      moonTiltLabel: '角度',
+      usage: '查询用量',
+      topup: '充值',
+      platformTitle: 'DeepSeek 平台',
+      back: '返回',
       hint:
         'DeepSeek 峰谷定价（北京时间）：周一至周五 09:00–12:00、14:00–18:00 为高峰；其余时段（含周末与法定节假日）为空闲时段，价格是高峰的一半。',
     }
@@ -144,7 +174,21 @@ window.__ModuleLoader__.load({
       scaleMode: 'Scale',
       scaleAuto: 'Auto',
       scaleLock: 'Fixed',
-      dragHint: 'Drag to move · resize from the corner · click to refresh',
+      dragHint: 'Drag to move · resize from the corner · click to refresh · click the whale to let it swim',
+      edgeHide: 'Edge hide',
+      edgeHideOn: 'On',
+      edgeHideOff: 'Off',
+      whale: 'Whale',
+      whaleHint: 'Tap and it swims out',
+      moon: 'Moon',
+      moonFollow: 'Follow',
+      moonLocked: 'Locked',
+      moonPhaseLabel: 'Phase',
+      moonTiltLabel: 'Tilt',
+      usage: 'Usage',
+      topup: 'Top up',
+      platformTitle: 'DeepSeek platform',
+      back: 'Back',
       hint:
         'DeepSeek pricing (Beijing time): peak is Monday–Friday 09:00–12:00 and 14:00–18:00; every other instant, including weekends and public holidays, bills at the off-peak half price.',
     }
@@ -277,6 +321,58 @@ window.__ModuleLoader__.load({
       '.dshbs-btn{border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);',
       'border-radius:6px;font-size:10px;padding:3px 8px;cursor:pointer;line-height:1.2}',
       '.dshbs-btn:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}',
+      // The whale swims over the glass: its own layer can leave the card box.
+      '.dshbs-whale-layer{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:visible}',
+      '.dshbs-whale{position:absolute;left:0;top:0;transform-origin:50% 58%;pointer-events:auto;cursor:pointer;opacity:.94;',
+      'color:#476cf0;filter:drop-shadow(0 1px 2px rgba(12,20,40,.35));transition:color .5s ease,filter .5s ease,opacity .3s ease;will-change:transform}',
+      '.dshbs-whale svg{display:block}',
+      '.dshbs-whale:hover{filter:drop-shadow(0 0 7px rgba(122,168,255,.55)) drop-shadow(0 1px 2px rgba(12,20,40,.35))}',
+      '.dshbs-whale-layer[data-tone="night"] .dshbs-whale{color:#7ea9ff;filter:drop-shadow(0 0 6px rgba(96,150,255,.48)) drop-shadow(0 1px 2px rgba(0,0,0,.5))}',
+      '.dshbs-ripple{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:999px;',
+      'border:1px solid rgba(146,196,255,.7);box-shadow:0 0 12px rgba(120,175,255,.38),inset 0 0 7px rgba(150,205,255,.3);',
+      'pointer-events:none;animation:dshbs-ripple 1.05s cubic-bezier(.18,.6,.24,1) forwards}',
+      '@keyframes dshbs-ripple{0%{opacity:.9;transform:scale(.35)}62%{opacity:.34}100%{opacity:0;transform:scale(6.6)}}',
+      // Edge dock: the card slides out and keeps a narrow handle on screen.
+      '.dshbs-card.dshbs-docked{animation:none;transition:opacity .18s ease,box-shadow .18s ease,border-color .18s ease,transform .34s cubic-bezier(.22,.61,.36,1)}',
+      '.dshbs-card.dshbs-docked.dshbs-peek{opacity:1}',
+      '.dshbs-card.dshbs-docked.dshbs-peek .dshbs-resize{opacity:.5}',
+      // Sun / moon pin picks up the same tone as the glass.
+      '.dshbs-sky{position:relative}',
+      '.dshbs-sky[data-tone="day"]{filter:drop-shadow(0 0 4px rgba(255,199,124,.42))}',
+      '.dshbs-sky[data-tone="night"]{filter:drop-shadow(0 0 5px rgba(138,178,255,.52))}',
+      '.dshbs-sky[data-locked="true"]::after{content:"";position:absolute;inset:-2px;border-radius:999px;',
+      'border:1px dashed rgba(152,190,255,.5);pointer-events:none}',
+      // Bottom actions: reset stays flush with the labels above it, and the two
+      // platform shortcuts sit right next to it.
+      '.dshbs-acts{display:flex;align-items:center;gap:3px;margin-top:6px;padding-top:7px;',
+      'border-top:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 70%,transparent);flex-wrap:nowrap}',
+      '.dshbs-acts .dshbs-spacer{flex:1 1 auto;min-width:2px}',
+      '.dshbs-btn-reset{flex:0 1 auto;min-width:0;border-color:transparent;background:transparent;padding:1px 0;',
+      'font-size:10px;letter-spacing:0;color:var(--dsw-alias-label-tertiary);white-space:nowrap}',
+      '.dshbs-btn-reset:hover{color:var(--dsw-alias-label-primary);text-decoration:underline;border-color:transparent}',
+      '.dshbs-act{flex:none;display:inline-flex;align-items:center;gap:2px;height:20px;padding:0 6px;',
+      'border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 36%,transparent);',
+      'background:color-mix(in srgb,var(--dsw-alias-brand-primary) 13%,transparent);color:var(--dsw-alias-label-primary);',
+      'border-radius:999px;font-size:10px;letter-spacing:0;cursor:pointer;line-height:1;white-space:nowrap;',
+      'transition:background .15s ease,border-color .15s ease,transform .12s ease}',
+      '.dshbs-act:hover{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 24%,transparent);border-color:color-mix(in srgb,var(--dsw-alias-brand-primary) 56%,transparent)}',
+      '.dshbs-act:active{transform:scale(.96)}',
+      '.dshbs-act svg{width:10px;height:10px;flex:none;opacity:.92}',
+      // The platform page rides in its own overlay; on desktop the shell embeds the
+      // real page into the viewport rectangle the bridge is told about.
+      '.dshbs-platform{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;',
+      'padding:22px;background:rgba(10,12,18,.52);backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2);',
+      'animation:dshbs-fade .18s ease-out}',
+      '.dshbs-platform-box{display:flex;flex-direction:column;width:min(1180px,94vw);height:min(840px,88vh);border-radius:14px;overflow:hidden;',
+      'border:1px solid rgba(255,255,255,.09);background:rgba(20,23,30,.985);box-shadow:0 30px 90px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}',
+      '.dshbs-platform-head{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.07);',
+      'font-size:12px;color:var(--dsw-alias-label-secondary)}',
+      '.dshbs-platform-back{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;background:transparent;',
+      'color:var(--dsw-alias-label-primary);cursor:pointer;font-size:12px;padding:4px 9px;border-radius:7px;line-height:1.2}',
+      '.dshbs-platform-back:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.1)}',
+      '.dshbs-platform-title{flex:1 1 auto;text-align:center;font-size:12px;color:var(--dsw-alias-label-tertiary);letter-spacing:.02em}',
+      '.dshbs-platform-view{flex:1 1 auto;min-height:0;background:rgba(11,13,18,.98)}',
+      '@keyframes dshbs-fade{from{opacity:0}to{opacity:1}}',
       '@keyframes dshbs-in{from{opacity:0;transform:translateY(4px)}to{opacity:.88;transform:none}}',
       '@media (prefers-reduced-motion:reduce){.dshbs-card{animation:none;transition:none}.dshbs-fill{transition:none}}',
     ].join('')
@@ -418,39 +514,93 @@ window.__ModuleLoader__.load({
       }
     }
 
-    // Sun altitude drives the day -> night glass fade; the bright-limb angle plus the
-    // parallactic angle gives how the lit side actually leans above the horizon.
+    function wrapDegrees(deg) {
+      return ((((deg + 180) % 360) + 360) % 360) - 180
+    }
+
+    // Sun altitude drives the day -> night glass fade. The moon glyph is drawn the
+    // way a person standing outside sees it: the lit limb points at the Sun and the
+    // tilt is measured from the zenith in the local horizon frame. The phase comes
+    // from the real elongation of the two longitudes — a mean synodic clock drifts
+    // by up to half a day, which turns a thin crescent into a lopsided quarter.
     function skyGeometry(nowMs, latDeg, mode) {
       const jd = julianDayOf(nowMs)
       const eps = obliquityOf(jd)
-      const sun = toEquatorial(sunLongitude(jd), eps)
-      const moon = toEquatorial(moonLongitude(jd), eps)
+      const sunLon = sunLongitude(jd)
+      const moonLon = moonLongitude(jd)
+      const sun = toEquatorial(sunLon, eps)
+      const moon = toEquatorial(moonLon, eps)
       const phi = latDeg * DEG
       const lon = observerLongitude() * DEG
       const gmst = (280.46061837 + 360.98564736629 * (jd - 2451545)) * DEG
       const sunHour = gmst + lon - sun.ra
-      const altitude = Math.asin(
-        Math.sin(phi) * Math.sin(sun.dec) + Math.cos(phi) * Math.cos(sun.dec) * Math.cos(sunHour),
-      ) / DEG
+      const moonHour = gmst + lon - moon.ra
+      function altitudeOf(hour, dec) {
+        return Math.asin(
+          Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(hour),
+        ) / DEG
+      }
+      // Azimuth measured from north, increasing eastwards.
+      function azimuthOf(hour, dec) {
+        return Math.atan2(
+          -Math.cos(dec) * Math.sin(hour),
+          Math.sin(dec) * Math.cos(phi) - Math.cos(dec) * Math.sin(phi) * Math.cos(hour),
+        ) / DEG
+      }
+      const altitude = altitudeOf(sunHour, sun.dec)
+      const moonAltitude = altitudeOf(moonHour, moon.dec)
+      const sunAz = azimuthOf(sunHour, sun.dec)
+      const moonAz = azimuthOf(moonHour, moon.dec)
+      // Project both bodies onto the local horizon frame [east, north, up] and build
+      // the image-plane basis of a viewer looking straight at the moon. The lit limb
+      // points along that projection of the Sun; without this full projection the
+      // angle flips whenever the Moon sits in the southern half of the sky.
+      const sunVec = enuVector(sunAz, altitude)
+      const moonVec = enuVector(moonAz, moonAltitude)
+      let upE = -moonVec.e * moonVec.u
+      let upN = -moonVec.n * moonVec.u
+      let upU = 1 - moonVec.u * moonVec.u
+      if (Math.abs(upE) + Math.abs(upN) + Math.abs(upU) < 1e-6) {
+        upE = -1
+        upN = 0
+        upU = 0
+      }
+      const upNorm = Math.hypot(upE, upN, upU) || 1
+      upE /= upNorm
+      upN /= upNorm
+      upU /= upNorm
+      // right = view x up (looking north this yields east, i.e. the viewer's right)
+      let rightE = moonVec.n * upU - moonVec.u * upN
+      let rightN = moonVec.u * upE - moonVec.e * upU
+      let rightU = moonVec.e * upN - moonVec.n * upE
+      const rightNorm = Math.hypot(rightE, rightN, rightU) || 1
+      rightE /= rightNorm
+      rightN /= rightNorm
+      rightU /= rightNorm
+      const screenX = sunVec.e * rightE + sunVec.n * rightN + sunVec.u * rightU
+      const screenY = sunVec.e * upE + sunVec.n * upN + sunVec.u * upU
+      const tilt = Math.atan2(screenX, screenY) / DEG
+      const elongation = ((((moonLon - sunLon) / DEG) % 360) + 360) % 360
       let tone = Math.max(0, Math.min(1, (6 - altitude) / 12))
       if (mode === 'day') tone = 0
       else if (mode === 'night') tone = 1
-      const moonHour = gmst + lon - moon.ra
-      const dRa = moon.ra - sun.ra
-      const chi = Math.atan2(
-        Math.cos(sun.dec) * Math.sin(dRa),
-        Math.sin(sun.dec) * Math.cos(moon.dec) - Math.cos(sun.dec) * Math.sin(moon.dec) * Math.cos(dRa),
-      )
-      const parallactic = Math.atan2(
-        Math.sin(moonHour),
-        Math.tan(phi) * Math.cos(moon.dec) - Math.sin(phi) * Math.cos(moonHour),
-      )
       return {
-        phase: moonPhaseFraction(nowMs),
+        phase: elongation / 360,
         altitude: altitude,
+        moonAltitude: moonAltitude,
         tone: tone,
-        tilt: (chi + parallactic) / DEG,
+        tilt: tilt,
         day: altitude > 0,
+      }
+    }
+
+    function enuVector(azDeg, altDeg) {
+      const az = azDeg * DEG
+      const alt = altDeg * DEG
+      return {
+        e: Math.cos(alt) * Math.sin(az),
+        n: Math.cos(alt) * Math.cos(az),
+        u: Math.sin(alt),
       }
     }
 
@@ -633,13 +783,13 @@ window.__ModuleLoader__.load({
         ' A ' + radius + ' ' + radius + ' 0 0 ' + limbSweep + ' ' + c + ' ' + (c + radius) +
         ' A ' + terminal + ' ' + radius + ' 0 0 ' + returnSweep + ' ' + c + ' ' + (c - radius) + ' Z'
       const halo = h('circle', { cx: c, cy: c, r: 11.3, fill: 'url(#' + uid + '-halo)' })
+      // Even on its dark side a real moon is not a bright disc: keep it a breath of
+      // grey so a thin crescent never reads as a half-lit circle.
       const darkDisc = h('circle', {
         cx: c,
         cy: c,
         r: radius,
-        fill: 'rgba(104,116,134,0.16)',
-        stroke: 'rgba(255,255,255,0.1)',
-        strokeWidth: '0.5',
+        fill: 'rgba(150,166,190,0.07)',
       })
       // Grazing light: transparent at the sun-side limb, dimming towards the terminator.
       const shade = h('rect', {
@@ -710,17 +860,376 @@ window.__ModuleLoader__.load({
               clipPath: 'url(#' + uid + '-disc)',
             }),
             shade,
+            // Only the illuminated rim catches the light (this group is masked).
             h('circle', {
               cx: c,
               cy: c,
-              r: radius - 0.18,
+              r: radius - 0.2,
               fill: 'none',
-              stroke: 'rgba(255,255,255,0.34)',
-              strokeWidth: '0.3',
+              stroke: 'rgba(255,255,255,0.5)',
+              strokeWidth: '0.42',
             }),
           ),
         ),
       )
+    }
+
+    // ---- whale: a small swimmer that lives on the glass ----------------------
+    const WHALE_CRUISE_SPEED = 34
+    const WHALE_ESCAPE_SPEED = 300
+    const PLATFORM_PAGES = {
+      usage: 'https://platform.deepseek.com/usage',
+      'top-up': 'https://platform.deepseek.com/top_up',
+    }
+
+    function whaleSizeFor(width) {
+      const scale = Math.max(0.8, Math.min(1.3, width / DEFAULT_W))
+      return Math.round(Math.max(20, Math.min(44, PIN_SIZE * 1.42 * scale)))
+    }
+
+    function whaleSvg(size) {
+      return h(
+        'svg',
+        {
+          width: size,
+          height: Math.round((size * WHALE_VIEW.h) / WHALE_VIEW.w * 100) / 100,
+          viewBox: '0 0 ' + WHALE_VIEW.w + ' ' + WHALE_VIEW.h,
+          fill: 'none',
+          'aria-hidden': 'true',
+        },
+        h('path', { d: WHALE_PATH, fill: 'currentColor' }),
+      )
+    }
+
+    function prefersReducedMotion() {
+      try {
+        return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      } catch (error) {
+        return false
+      }
+    }
+
+    // The whale wanders inside the card, leaves the card when tapped (it keeps
+    // swimming past the edge), waits outside and then swims back in head first.
+    function WhaleSwimmer(props) {
+      const hostRef = React.useRef(null)
+      const whaleRef = React.useRef(null)
+      const escapeRef = React.useRef(false)
+      const sizeRef = React.useRef(props.size)
+      const seqRef = React.useRef(0)
+      const bodyRef = React.useRef(null)
+      const [ripples, setRipples] = React.useState([])
+      sizeRef.current = props.size
+      if (bodyRef.current === null) {
+        bodyRef.current = {
+          x: props.width * 0.64,
+          y: props.height * 0.34,
+          vx: 0,
+          vy: 0,
+          facing: 1,
+          mode: 'cruise',
+          until: 0,
+          next: 0,
+          tx: 0,
+          ty: 0,
+          phase: Math.random() * Math.PI * 2,
+        }
+        bodyRef.current.tx = bodyRef.current.x
+        bodyRef.current.ty = bodyRef.current.y
+      }
+
+      React.useEffect(function () {
+        const whale = whaleRef.current
+        if (!whale) return undefined
+        const b = bodyRef.current
+        const width = Math.max(40, props.width)
+        const height = Math.max(30, props.height)
+        const margin = Math.max(13, Math.min(32, width * 0.09))
+        const reduced = prefersReducedMotion()
+        let frame = 0
+        let alive = true
+        let last = performance.now()
+        b.x = Math.max(10, Math.min(width - 10, b.x))
+        b.y = Math.max(10, Math.min(height - 10, b.y))
+
+        function paint() {
+          const size = sizeRef.current
+          const tilt = Math.max(-22, Math.min(22, ((Math.atan2(b.vy, Math.abs(b.vx) + 0.001) * 180) / Math.PI) * 0.55))
+          whale.style.transform =
+            'translate3d(' + (b.x - size / 2).toFixed(2) + 'px,' + (b.y - size / 2).toFixed(2) + 'px,0) scaleX(' +
+            (b.facing >= 0 ? 1 : -1) + ') rotate(' + tilt.toFixed(2) + 'deg)'
+          whale.style.opacity = b.mode === 'wait' ? '0' : '1'
+        }
+
+        function inside(x, y) {
+          return x > 1 && x < width - 1 && y > 1 && y < height - 1
+        }
+
+        function pickCruise() {
+          b.tx = margin + Math.random() * Math.max(1, width - margin * 2)
+          b.ty = margin + Math.random() * Math.max(1, height - margin * 2)
+          b.next = performance.now() + 1900 + Math.random() * 2600
+        }
+
+        function nearestEdge() {
+          const distances = { left: b.x, right: width - b.x, top: b.y, bottom: height - b.y }
+          let best = 'left'
+          let value = distances.left
+          if (distances.right < value) { best = 'right'; value = distances.right }
+          if (distances.top < value) { best = 'top'; value = distances.top }
+          if (distances.bottom < value) { best = 'bottom'; value = distances.bottom }
+          return best
+        }
+
+        function startEscape(now) {
+          const pad = sizeRef.current + 48
+          const edge = nearestEdge()
+          if (edge === 'left') { b.tx = -pad; b.ty = b.y }
+          else if (edge === 'right') { b.tx = width + pad; b.ty = b.y }
+          else if (edge === 'top') { b.tx = b.x; b.ty = -pad }
+          else { b.tx = b.x; b.ty = height + pad }
+          b.mode = 'out'
+          b.until = now + 2600
+        }
+
+        function respawn(now) {
+          const pad = sizeRef.current + 42
+          const side = Math.floor(Math.random() * 4)
+          if (side === 0) { b.x = -pad; b.y = height * (0.16 + Math.random() * 0.68) }
+          else if (side === 1) { b.x = width + pad; b.y = height * (0.16 + Math.random() * 0.68) }
+          else if (side === 2) { b.x = width * (0.14 + Math.random() * 0.72); b.y = -pad }
+          else { b.x = width * (0.14 + Math.random() * 0.72); b.y = height + pad }
+          b.tx = width * (0.28 + Math.random() * 0.44)
+          b.ty = height * (0.24 + Math.random() * 0.52)
+          b.vx = 0
+          b.vy = 0
+          b.mode = 'in'
+          b.until = now + 5200
+        }
+
+        function seek(dt, speed) {
+          const dx = b.tx - b.x
+          const dy = b.ty - b.y
+          const dist = Math.hypot(dx, dy)
+          const desired = dist < 8 ? 0 : Math.min(speed, 16 + dist * 0.7)
+          const ux = dist > 0.001 ? dx / dist : 0
+          const uy = dist > 0.001 ? dy / dist : 0
+          const k = 1 - Math.exp(-dt * 3.6)
+          b.vx += (ux * desired - b.vx) * k
+          b.vy += (uy * desired - b.vy) * k
+        }
+
+        function step(now) {
+          if (!alive) return
+          frame = requestAnimationFrame(step)
+          const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
+          last = now
+          if (reduced) {
+            paint()
+            return
+          }
+          if (escapeRef.current && b.mode === 'cruise') {
+            escapeRef.current = false
+            startEscape(now)
+          }
+          if (b.mode === 'wait') {
+            if (now >= b.until) respawn(now)
+            paint()
+            return
+          }
+          if (b.mode === 'cruise') {
+            if (now >= b.next) pickCruise()
+            seek(dt, WHALE_CRUISE_SPEED)
+            // A slow weave keeps it reading as a fish and not as a cursor.
+            b.phase += dt * 1.7
+            b.vx += Math.cos(b.phase) * 9 * dt
+            b.vy += Math.sin(b.phase * 0.8) * 13 * dt
+          } else if (b.mode === 'out') {
+            seek(dt, WHALE_ESCAPE_SPEED)
+            if (b.x < -12 || b.x > width + 12 || b.y < -12 || b.y > height + 12) {
+              b.mode = 'wait'
+              b.until = now + 640 + Math.random() * 420
+            } else if (now > b.until) {
+              b.mode = 'wait'
+              b.until = now + 480
+            }
+          } else if (b.mode === 'in') {
+            seek(dt, 150)
+            if (inside(b.x, b.y)) {
+              b.mode = 'cruise'
+              pickCruise()
+            } else if (now > b.until) {
+              b.mode = 'wait'
+              b.until = now + 520
+            }
+          }
+          const speed = Math.hypot(b.vx, b.vy)
+          const cap = b.mode === 'out' ? 420 : 240
+          if (speed > cap) {
+            b.vx = (b.vx / speed) * cap
+            b.vy = (b.vy / speed) * cap
+          }
+          b.x += b.vx * dt
+          b.y += b.vy * dt
+          if (b.vx > 8) b.facing = 1
+          else if (b.vx < -8) b.facing = -1
+          paint()
+        }
+
+        pickCruise()
+        paint()
+        frame = requestAnimationFrame(step)
+        return function () {
+          alive = false
+          cancelAnimationFrame(frame)
+        }
+      }, [props.width, props.height])
+
+      React.useEffect(function () {
+        const id = window.setInterval(function () {
+          const now = Date.now()
+          setRipples(function (all) {
+            const next = all.filter(function (item) { return now - item.born < 1600 })
+            return next.length === all.length ? all : next
+          })
+        }, 900)
+        return function () {
+          window.clearInterval(id)
+        }
+      }, [])
+
+      function tap(event) {
+        event.stopPropagation()
+        const b = bodyRef.current
+        const now = Date.now()
+        setRipples(function (all) {
+          const next = all.filter(function (item) { return now - item.born < 1600 })
+          for (let index = 0; index < 3; index += 1) {
+            seqRef.current += 1
+            next.push({ id: seqRef.current, x: b.x, y: b.y, born: now, delay: index * 170 })
+          }
+          return next
+        })
+        escapeRef.current = true
+      }
+
+      return h(
+        'div',
+        { className: 'dshbs-whale-layer', 'data-tone': props.tone, ref: hostRef, 'data-dshbs-static': 'true' },
+        ripples.map(function (item) {
+          return h('span', {
+            key: item.id,
+            className: 'dshbs-ripple',
+            style: { left: item.x + 'px', top: item.y + 'px', animationDelay: item.delay + 'ms' },
+          })
+        }),
+        h(
+          'div',
+          {
+            className: 'dshbs-whale',
+            ref: whaleRef,
+            role: 'img',
+            'aria-label': translate('whale'),
+            title: translate('whaleHint'),
+            onPointerDown: function (event) {
+              event.stopPropagation()
+            },
+            onClick: tap,
+          },
+          whaleSvg(props.size),
+        ),
+      )
+    }
+
+    // DeepSeek's usage / top-up pages, embedded through the desktop bridge.
+    function PlatformOverlay(props) {
+      const viewRef = React.useRef(null)
+      React.useEffect(function () {
+        function onKey(event) {
+          if (event.key === 'Escape') props.onClose()
+        }
+        window.addEventListener('keydown', onKey)
+        return function () {
+          window.removeEventListener('keydown', onKey)
+        }
+      }, [props.onClose])
+      React.useEffect(function () {
+        const bridge = window.dshPlatform
+        const view = viewRef.current
+        if (!bridge || typeof bridge.open !== 'function' || !view) return undefined
+        let observer = null
+        let closed = false
+        function bounds() {
+          const rect = view.getBoundingClientRect()
+          return { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+        }
+        function push() {
+          if (closed || typeof bridge.setBounds !== 'function') return
+          try {
+            bridge.setBounds(bounds())
+          } catch (error) {
+            // The page keeps the bounds it already had.
+          }
+        }
+        try {
+          bridge.open(props.page, bounds())
+        } catch (error) {
+          // A refused page still leaves the header (and the close button) usable.
+        }
+        if (typeof ResizeObserver === 'function') {
+          observer = new ResizeObserver(push)
+          observer.observe(view)
+        }
+        window.addEventListener('resize', push)
+        return function () {
+          closed = true
+          window.removeEventListener('resize', push)
+          if (observer) observer.disconnect()
+          try {
+            bridge.close()
+          } catch (error) {
+            // Already closed.
+          }
+        }
+      }, [props.page])
+
+      const node = h(
+        'div',
+        {
+          className: 'dshbs-platform',
+          'data-dshbs-static': 'true',
+          role: 'dialog',
+          'aria-modal': 'true',
+          onPointerDown: function (event) {
+            event.stopPropagation()
+          },
+          onClick: function (event) {
+            if (event.target === event.currentTarget) props.onClose()
+          },
+        },
+        h(
+          'div',
+          { className: 'dshbs-platform-box' },
+          h(
+            'div',
+            { className: 'dshbs-platform-head' },
+            h(
+              'button',
+              { className: 'dshbs-platform-back', type: 'button', 'data-dshbs-static': 'true', onClick: props.onClose },
+              h('span', { 'aria-hidden': 'true' }, '←'),
+              translate('back'),
+            ),
+            h(
+              'span',
+              { className: 'dshbs-platform-title' },
+              props.page === 'top-up' ? translate('topup') : translate('usage'),
+            ),
+          ),
+          h('div', { className: 'dshbs-platform-view', ref: viewRef }),
+        ),
+      )
+      if (typeof document === 'undefined' || !ReactDOM || typeof ReactDOM.createPortal !== 'function') return node
+      return ReactDOM.createPortal(node, document.body)
     }
 
     function normalizePrefs(raw) {
@@ -753,6 +1262,16 @@ window.__ModuleLoader__.load({
       if (COLOR_PATTERN.test(String(source.peakColor || ''))) prefs.peakColor = String(source.peakColor).toLowerCase()
       if (COLOR_PATTERN.test(String(source.offColor || ''))) prefs.offColor = String(source.offColor).toLowerCase()
       if (source.offLabel === 'standard' || source.offLabel === 'valley') prefs.offLabel = source.offLabel
+      prefs.edgeHide = source.edgeHide !== false
+      prefs.dock =
+        source.dock === 'left' || source.dock === 'right' || source.dock === 'top' || source.dock === 'bottom'
+          ? source.dock
+          : ''
+      prefs.moonLock = source.moonLock === true
+      const lockPhase = clampNumber(source.moonPhase, 0, 1)
+      if (lockPhase !== null) prefs.moonPhase = lockPhase
+      const lockTilt = Number(source.moonTilt)
+      if (isFinite(lockTilt)) prefs.moonTilt = ((lockTilt % 360) + 360) % 360
       const x = clampNumber(source.x, -8000, 16000)
       const y = clampNumber(source.y, -8000, 16000)
       const w = clampNumber(source.w, MIN_W, MAX_W)
@@ -853,6 +1372,8 @@ window.__ModuleLoader__.load({
       })
       const [panelOpen, setPanelOpen] = React.useState(false)
       const [activeDrag, setActiveDrag] = React.useState('')
+      const [peek, setPeek] = React.useState(false)
+      const [platformPage, setPlatformPage] = React.useState(null)
       const [viewport, setViewport] = React.useState(function () {
         return {
           w: typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280,
@@ -866,6 +1387,11 @@ window.__ModuleLoader__.load({
       const drag = React.useRef(null)
       const saveTimer = React.useRef(0)
       const suppressClick = React.useRef(false)
+      const peekTimer = React.useRef(0)
+      const peekRef = React.useRef(false)
+      const panelRef = React.useRef(false)
+      panelRef.current = panelOpen
+      peekRef.current = peek
 
       const effective = prefs || DEFAULTS
 
@@ -902,6 +1428,49 @@ window.__ModuleLoader__.load({
         }, 350)
       }
 
+      // A card dropped within a few pixels of an edge docks there and slides away;
+      // hovering its sliver peeks it back out.
+      function dockAt(x, y, w, h) {
+        if (prefsRef.current && prefsRef.current.edgeHide === false) return ''
+        const viewWidth = window.innerWidth || 1280
+        const viewHeight = window.innerHeight || 800
+        if (x <= EDGE_SNAP) return 'left'
+        if (x + w >= viewWidth - EDGE_SNAP) return 'right'
+        if (y <= EDGE_SNAP) return 'top'
+        if (y + h >= viewHeight - EDGE_SNAP) return 'bottom'
+        return ''
+      }
+
+      function hoverIn() {
+        if (!(prefsRef.current && prefsRef.current.dock)) return
+        window.clearTimeout(peekTimer.current)
+        peekRef.current = true
+        setPeek(true)
+      }
+
+      function hoverOut() {
+        if (!(prefsRef.current && prefsRef.current.dock)) return
+        window.clearTimeout(peekTimer.current)
+        peekTimer.current = window.setTimeout(function () {
+          if (drag.current || panelRef.current) return
+          peekRef.current = false
+          setPeek(false)
+        }, 620)
+      }
+
+      function openPlatform(page) {
+        const bridge = typeof window !== 'undefined' ? window.dshPlatform : null
+        if (bridge && typeof bridge.open === 'function') {
+          setPlatformPage(page)
+          return
+        }
+        try {
+          window.open(PLATFORM_PAGES[page], '_blank', 'noopener')
+        } catch (error) {
+          // A plain browser without window.open has nothing left to try.
+        }
+      }
+
       function beginPointer(event, mode) {
         if (event.button !== 0) return
         if (mode === 'move') {
@@ -912,15 +1481,27 @@ window.__ModuleLoader__.load({
         const node = event.currentTarget
         const rect = node.getBoundingClientRect()
         const base = prefsRef.current || DEFAULTS
+        let startX = base.x === undefined ? rect.left : base.x
+        let startY = base.y === undefined ? rect.top : base.y
+        const startW = base.w === undefined ? rect.width : base.w
+        const startH = base.h === undefined ? rect.height : base.h
+        // A docked card first slides back on screen before it can be dragged.
+        if (mode === 'move' && base.dock) {
+          if (base.dock === 'left') startX = 0
+          else if (base.dock === 'right') startX = Math.round((window.innerWidth || 1280) - startW)
+          else if (base.dock === 'top') startY = 0
+          else startY = Math.round((window.innerHeight || 800) - startH)
+          updatePrefs({ dock: '', x: Math.round(startX), y: Math.round(startY) })
+        }
         drag.current = {
           mode: mode,
           pointerX: event.clientX,
           pointerY: event.clientY,
           moved: false,
-          x: base.x === undefined ? rect.left : base.x,
-          y: base.y === undefined ? rect.top : base.y,
-          w: base.w === undefined ? rect.width : base.w,
-          h: base.h === undefined ? rect.height : base.h,
+          x: startX,
+          y: startY,
+          w: startW,
+          h: startH,
         }
         setActiveDrag(mode)
         window.addEventListener('pointermove', onPointerMove)
@@ -959,6 +1540,22 @@ window.__ModuleLoader__.load({
         drag.current = null
         suppressClick.current = Boolean(finished && finished.moved)
         setActiveDrag('')
+        const base = prefsRef.current || DEFAULTS
+        if (finished && finished.moved && finished.mode === 'move' && !base.dock) {
+          const viewWidth = window.innerWidth || 1280
+          const viewHeight = window.innerHeight || 800
+          const x = base.x === undefined ? 14 : base.x
+          const y = base.y === undefined ? viewHeight - 78 - finished.h : base.y
+          const dock = dockAt(x, y, finished.w, finished.h)
+          if (dock) {
+            const patch = { dock: dock }
+            if (dock === 'left') patch.x = 0
+            else if (dock === 'right') patch.x = Math.round(viewWidth - finished.w)
+            else if (dock === 'top') patch.y = 0
+            else patch.y = Math.round(viewHeight - finished.h)
+            updatePrefs(patch)
+          }
+        }
         scheduleSave()
       }
 
@@ -968,6 +1565,25 @@ window.__ModuleLoader__.load({
         })
         scheduleSave()
       }
+
+      // Turning the dock off, or opening the panel, puts the card back in front.
+      React.useEffect(
+        function () {
+          if (!prefs) return
+          if (prefs.dock && prefs.edgeHide === false) updatePrefs({ dock: '' })
+        },
+        [prefs],
+      )
+
+      React.useEffect(
+        function () {
+          if (!panelOpen) return
+          window.clearTimeout(peekTimer.current)
+          peekRef.current = true
+          setPeek(true)
+        },
+        [panelOpen],
+      )
 
       React.useEffect(function () {
         alive.current = true
@@ -1033,7 +1649,11 @@ window.__ModuleLoader__.load({
       const posY = clampNumber(effective.y, 4, Math.max(4, viewport.h - 46))
 
       const sky = skyGeometry(nowMs, resolveLatitude(effective), effective.toneMode)
-      const moonPhase = sky.phase
+      const moonLocked = effective.moonLock === true
+      const moonPhase =
+        moonLocked && typeof effective.moonPhase === 'number' ? effective.moonPhase : sky.phase
+      const moonTilt =
+        moonLocked && typeof effective.moonTilt === 'number' ? effective.moonTilt : sky.tilt
       const night = !sky.day
       const glassAlpha = mixNumber(effective.glassDay, effective.glassNight, sky.tone)
       const sheenAlpha = mixNumber(0.18, 0.05, sky.tone)
@@ -1060,6 +1680,25 @@ window.__ModuleLoader__.load({
       }
       if (posY === null) cardStyle.bottom = '78px'
       else cardStyle.top = posY + 'px'
+
+      // Dock the card to an edge: hide it but for a sliver, and peek it back on hover.
+      const dock =
+        effective.dock === 'left' ||
+        effective.dock === 'right' ||
+        effective.dock === 'top' ||
+        effective.dock === 'bottom'
+          ? effective.dock
+          : ''
+      const shown = dock === '' || peek || panelOpen || activeDrag === 'move'
+      if (dock !== '' && !shown) {
+        if (dock === 'left') cardStyle.transform = 'translateX(calc(-100% + ' + DOCK_PEEK + 'px))'
+        else if (dock === 'right') cardStyle.transform = 'translateX(calc(100% - ' + DOCK_PEEK + 'px))'
+        else if (dock === 'top') cardStyle.transform = 'translateY(calc(-100% + ' + DOCK_PEEK + 'px))'
+        else cardStyle.transform = 'translateY(calc(100% - ' + DOCK_PEEK + 'px))'
+        cardStyle.opacity = 0.92
+      } else if (dock !== '') {
+        cardStyle.transform = 'none'
+      }
 
       React.useEffect(
         function () {
@@ -1405,26 +2044,189 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'dshbs-row' },
+              h('span', { className: 'dshbs-pl' }, t('moon')),
+              h(
+                'div',
+                { className: 'dshbs-seg' },
+                h(
+                  'button',
+                  {
+                    className: 'dshbs-mini' + (moonLocked ? '' : ' dshbs-on'),
+                    type: 'button',
+                    'data-dshbs-static': 'true',
+                    onClick: function () {
+                      updatePrefs({ moonLock: false })
+                    },
+                  },
+                  t('moonFollow'),
+                ),
+                h(
+                  'button',
+                  {
+                    className: 'dshbs-mini' + (moonLocked ? ' dshbs-on' : ''),
+                    type: 'button',
+                    'data-dshbs-static': 'true',
+                    onClick: function () {
+                      updatePrefs({
+                        moonLock: true,
+                        moonPhase: Math.round(sky.phase * 100) / 100,
+                        moonTilt: Math.round(sky.tilt),
+                      })
+                    },
+                  },
+                  t('moonLocked'),
+                ),
+              ),
+            ),
+            moonLocked
+              ? h(
+                  'div',
+                  { 'data-dshbs-static': 'true' },
+                  panelRow(
+                    t('moonPhaseLabel'),
+                    h('input', {
+                      className: 'dshbs-range',
+                      type: 'range',
+                      min: 0,
+                      max: 100,
+                      step: 1,
+                      value: Math.round(moonPhase * 100),
+                      onChange: function (event) {
+                        const next = Number(event.target.value) / 100
+                        if (isFinite(next)) updatePrefs({ moonPhase: next })
+                      },
+                    }),
+                  ),
+                  panelRow(
+                    t('moonTiltLabel'),
+                    h('input', {
+                      className: 'dshbs-range',
+                      type: 'range',
+                      min: 0,
+                      max: 360,
+                      step: 1,
+                      value: Math.round(((moonTilt % 360) + 360) % 360),
+                      onChange: function (event) {
+                        const next = Number(event.target.value)
+                        if (isFinite(next)) updatePrefs({ moonTilt: next })
+                      },
+                    }),
+                  ),
+                )
+              : null,
+            h(
+              'div',
+              { className: 'dshbs-row' },
+              h('span', { className: 'dshbs-pl' }, t('edgeHide')),
+              h(
+                'div',
+                { className: 'dshbs-seg' },
+                h(
+                  'button',
+                  {
+                    className: 'dshbs-mini' + (effective.edgeHide === false ? '' : ' dshbs-on'),
+                    type: 'button',
+                    'data-dshbs-static': 'true',
+                    onClick: function () {
+                      updatePrefs({ edgeHide: true })
+                    },
+                  },
+                  t('edgeHideOn'),
+                ),
+                h(
+                  'button',
+                  {
+                    className: 'dshbs-mini' + (effective.edgeHide === false ? ' dshbs-on' : ''),
+                    type: 'button',
+                    'data-dshbs-static': 'true',
+                    onClick: function () {
+                      updatePrefs({ edgeHide: false, dock: '' })
+                    },
+                  },
+                  t('edgeHideOff'),
+                ),
+              ),
+            ),
+            h(
+              'div',
+              { className: 'dshbs-acts' },
               h(
                 'button',
                 {
-                  className: 'dshbs-btn',
+                  className: 'dshbs-btn dshbs-btn-reset',
                   type: 'button',
                   'data-dshbs-static': 'true',
                   onClick: function () {
-                    updatePrefs({ x: undefined, y: undefined, w: DEFAULT_W, h: undefined })
+                    updatePrefs({ x: undefined, y: undefined, w: DEFAULT_W, h: undefined, dock: '' })
                   },
                 },
                 t('reset'),
+              ),
+              h('span', { className: 'dshbs-spacer', 'aria-hidden': 'true' }),
+              h(
+                'button',
+                {
+                  className: 'dshbs-act',
+                  type: 'button',
+                  'data-dshbs-static': 'true',
+                  onClick: function () {
+                    openPlatform('usage')
+                  },
+                },
+                h(
+                  'svg',
+                  {
+                    width: 11,
+                    height: 11,
+                    viewBox: '0 0 12 12',
+                    'aria-hidden': 'true',
+                    fill: 'none',
+                    stroke: 'currentColor',
+                    strokeWidth: 1.4,
+                    strokeLinecap: 'round',
+                  },
+                  h('path', { d: 'M2.5 10V6.4M6 10V2.6M9.5 10V4.8' }),
+                ),
+                t('usage'),
+              ),
+              h(
+                'button',
+                {
+                  className: 'dshbs-act',
+                  type: 'button',
+                  'data-dshbs-static': 'true',
+                  onClick: function () {
+                    openPlatform('top-up')
+                  },
+                },
+                h(
+                  'svg',
+                  {
+                    width: 11,
+                    height: 11,
+                    viewBox: '0 0 12 12',
+                    'aria-hidden': 'true',
+                    fill: 'none',
+                    stroke: 'currentColor',
+                    strokeWidth: 1.5,
+                    strokeLinecap: 'round',
+                  },
+                  h('path', { d: 'M6 2.2v7.6M2.2 6h7.6' }),
+                ),
+                t('topup'),
               ),
             ),
           )
         : null
 
-      return h(
+      const card = h(
         'div',
         {
-          className: 'dshbs-card' + (activeDrag ? ' dshbs-active' : ''),
+          className:
+            'dshbs-card' +
+            (activeDrag ? ' dshbs-active' : '') +
+            (dock ? ' dshbs-docked' : '') +
+            (dock && peek ? ' dshbs-peek' : ''),
           'data-tone': night ? 'night' : 'day',
           style: Object.assign(
             {},
@@ -1438,6 +2240,8 @@ window.__ModuleLoader__.load({
           onPointerDown: function (event) {
             beginPointer(event, 'move')
           },
+          onPointerEnter: hoverIn,
+          onPointerLeave: hoverOut,
           onClick: function (event) {
             const target = event.target
             if (target && target.closest && target.closest('[data-dshbs-static]')) return
@@ -1526,6 +2330,8 @@ window.__ModuleLoader__.load({
                 className: 'dshbs-sky',
                 type: 'button',
                 'data-dshbs-static': 'true',
+                'data-tone': night ? 'night' : 'day',
+                'data-locked': moonLocked ? 'true' : 'false',
                 'aria-label': t('settings'),
                 title: t('settings'),
                 'aria-expanded': panelOpen ? 'true' : 'false',
@@ -1534,10 +2340,16 @@ window.__ModuleLoader__.load({
                   setPanelOpen(!panelOpen)
                 },
               },
-              night ? moonIcon(19, moonPhase, sky.tilt) : sunIcon(19),
+              night ? moonIcon(PIN_SIZE, moonPhase, moonTilt) : sunIcon(PIN_SIZE),
             ),
           ),
         ),
+        h(WhaleSwimmer, {
+          width: width,
+          height: panelOpen || height === null ? 96 : height,
+          size: whaleSizeFor(width),
+          tone: night ? 'night' : 'day',
+        }),
         h('div', {
           className: 'dshbs-resize',
           'data-dshbs-static': 'true',
@@ -1546,6 +2358,20 @@ window.__ModuleLoader__.load({
           },
         }),
         panel,
+      )
+
+      return h(
+        React.Fragment,
+        null,
+        card,
+        platformPage
+          ? h(PlatformOverlay, {
+              page: platformPage,
+              onClose: function () {
+                setPlatformPage(null)
+              },
+            })
+          : null,
       )
     }
 

@@ -161,6 +161,20 @@ function sanitizePrefs(raw) {
     prefs.offColor = source.offColor.toLowerCase()
   }
   if (source.offLabel === 'standard' || source.offLabel === 'valley') prefs.offLabel = source.offLabel
+  if (source.edgeHide === false) prefs.edgeHide = false
+  if (
+    source.dock === 'left' ||
+    source.dock === 'right' ||
+    source.dock === 'top' ||
+    source.dock === 'bottom'
+  ) {
+    prefs.dock = source.dock
+  }
+  if (source.moonLock === true) prefs.moonLock = true
+  const lockPhase = clampPrefNumber(source.moonPhase, 0, 1)
+  if (lockPhase !== null) prefs.moonPhase = lockPhase
+  const lockTilt = clampPrefNumber(source.moonTilt, 0, 360)
+  if (lockTilt !== null) prefs.moonTilt = lockTilt
   return prefs
 }
 
