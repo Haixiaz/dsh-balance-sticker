@@ -955,8 +955,8 @@ window.__ModuleLoader__.load({
       whaleSeq += 1
       const uid = 'dshbs-whale-' + whaleSeq
       const height = Math.round((size * WHALE_VIEW.h) / WHALE_VIEW.w * 100) / 100
-      const tailShape = 'M12.2 0 L23.16 0 L23.16 11.6 L13.0 10.0 Z'
-      const holeShape = 'M13.1 0 L23.16 0 L23.16 11.6 L13.9 10.0 Z'
+      const tailShape = 'M12.7 0 L23.16 0 L23.16 11.2 L13.5 9.5 Z'
+      const holeShape = 'M12.7 0 L23.16 0 L23.16 11.2 L13.5 9.5 Z'
       return h(
         'svg',
         {
@@ -979,7 +979,7 @@ window.__ModuleLoader__.load({
             className: 'dshbs-whale-tail',
             clipPath: 'url(#' + uid + '-t)',
             ref: settings.tailRef || null,
-            style: { transformBox: 'view-box', transformOrigin: '13px 10px' },
+            style: { transformBox: 'view-box', transformOrigin: '14.1px 9.1px' },
           },
           h('path', { d: WHALE_PATH, fill: 'currentColor' }),
         ),
@@ -1136,9 +1136,9 @@ window.__ModuleLoader__.load({
           const envelope = Math.pow(Math.max(0, Math.sin(b.wagPhase * 0.42)), 1.5)
           const beat = Math.sin(b.wagPhase * 3.4) * envelope
           if (tailRef.current) {
-            const amp = 0.65 + swim * 0.35
-            const dy = beat * 0.7 * amp
-            const deg = beat * (3.4 + swim * 1.2)
+            const amp = 0.6 + swim * 0.4
+            const dy = beat * 1.8 * amp
+            const deg = beat * (4.6 + swim * 2.4)
             tailRef.current.style.transform = 'translateY(' + dy.toFixed(2) + 'px) rotate(' + deg.toFixed(2) + 'deg)'
           }
           const bank = beat * 1.8 + (b.vy / (Math.abs(b.vx) + 46)) * 7
