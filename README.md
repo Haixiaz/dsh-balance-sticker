@@ -1,4 +1,4 @@
-# 余额贴纸 · dsh-balance-sticker
+# 余额磁贴 · dsh-balance-sticker
 
 [![license: MIT](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
 [![platform: DSH Web](https://img.shields.io/badge/platform-DSH%20Web-4d6bfe.svg)](https://github.com/deepseek-ai)
@@ -10,6 +10,10 @@
 > 它不是一块静态仪表盘——点击会有水波涟漪，点鲸鱼会让它跃出卡片、变成像素鲸、再游回来。所有动效都克制、可关、不打扰打字。
 
 <!-- screenshots:start -->
+<p align="center">
+  <img src="docs/screenshots/hero.png" width="78%" alt="余额磁贴" />
+</p>
+
 ![卡片](docs/screenshots/card.png)
 
 <p align="center">
