@@ -975,7 +975,7 @@ window.__ModuleLoader__.load({
           try {
             self.setState({ failed: false })
           } catch (ignored) {}
-        }, 2500)
+        }, 800)
       }
       render() {
         return this.state.failed ? null : this.props.children
