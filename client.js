@@ -307,7 +307,7 @@ window.__ModuleLoader__.load({
       '.dshbs-edge{position:fixed;z-index:2147483000;pointer-events:auto}',
       '.dshbs-edge-left{left:0;top:0;width:18px;height:100vh}',
       '.dshbs-edge-right{right:0;top:0;width:18px;height:100vh}',
-      '.dshbs-edge-top{left:0;top:0;height:18px;width:100vw}',
+      '.dshbs-edge-top{left:0;top:40px;height:22px;width:100vw}',
       '.dshbs-edge-bottom{left:0;bottom:0;height:18px;width:100vw}',
       '.dshbs-resize{position:absolute;right:0;bottom:0;width:11px;height:11px;cursor:nwse-resize;opacity:.28;',
       'transition:opacity .15s ease;border-radius:0 0 11px 0;',
