@@ -368,19 +368,19 @@ window.__ModuleLoader__.load({
       '.dshbs-card-ripple-layer{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:inherit}',
       // Liquid ripple: a soft radial ring (bright thin rim, wide fading halo)
       // that spreads and dissolves like a drop hitting still water.
-      '.dshbs-wave{position:absolute;width:calc(60px * var(--dshbs-ripple,1));height:calc(60px * var(--dshbs-ripple,1));',
-      'margin:calc(-30px * var(--dshbs-ripple,1)) 0 0 calc(-30px * var(--dshbs-ripple,1));border-radius:999px;',
+      '.dshbs-wave{position:absolute;width:calc(40px * var(--dshbs-ripple,1));height:calc(40px * var(--dshbs-ripple,1));',
+      'margin:calc(-20px * var(--dshbs-ripple,1)) 0 0 calc(-20px * var(--dshbs-ripple,1));border-radius:999px;',
       'background:radial-gradient(circle at 50% 50%,',
       'rgba(255,255,255,0) 0%,rgba(255,255,255,0) 55%,',
       'rgba(214,236,255,calc(var(--dshbs-wave-a,.5) * .85)) 66%,',
       'rgba(160,206,255,calc(var(--dshbs-wave-a,.5) * .4)) 74%,',
       'rgba(150,198,255,0) 84%);',
-      'box-shadow:0 0 22px rgba(150,198,255,calc(var(--dshbs-wave-a,.5) * .28));',
+      'box-shadow:0 0 18px rgba(150,198,255,calc(var(--dshbs-wave-a,.5) * .28));',
       'pointer-events:none;animation:dshbs-wave 2.2s cubic-bezier(.14,.6,.24,1) forwards}',
       '@keyframes dshbs-wave{0%{opacity:0;transform:scale(.18)}',
       '22%{opacity:calc(.3 + var(--dshbs-wave-a,.5) * .6)}',
       '60%{opacity:calc(.14 + var(--dshbs-wave-a,.5) * .24)}',
-      '100%{opacity:0;transform:scale(calc(8.6 * var(--dshbs-ripple,1)))}}',
+      '100%{opacity:0;transform:scale(calc(5.6 * var(--dshbs-ripple,1)))}}',
       '.dshbs-body.dshbs-liquid{filter:url(#dshbs-liquid-filter)}',
       '.dshbs-filter-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}',
       '.dshbs-breach{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:visible}',
@@ -1506,7 +1506,7 @@ function saveBreachPlan(plan) {
             entryX - 16 * eased,
             backY,
             props.size,
-            (fromBottom ? -34 : 34) * level,
+            (fromBottom ? 34 : -34) * level,
             String(eased),
           )
         }
@@ -1683,7 +1683,9 @@ function saveBreachPlan(plan) {
       const surfaceY = -pxH * 0.823
       const boxH = props.height || 94
       const edgeY = fromBottom ? boxH - 4 : 4
-      const riseAngle = fromBottom ? 26 : -26
+      // The whale always leads with its head: diving down means the head tilts
+      // down (negative in the body frame), leaping up means it tilts up (positive).
+      const riseAngle = fromBottom ? -26 : 26
 
       return h(
         'div',
