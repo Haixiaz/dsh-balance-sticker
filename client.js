@@ -953,6 +953,37 @@ window.__ModuleLoader__.load({
     let whaleSeq = 0
     let mountBreachShown = false
 
+// Two breach windows per day: one chance every 6 hours, local midnight based.
+// A breach (auto or manual) burns the current window until the next one opens.
+const BREACH_STORE = 'dsh-balance-sticker.breach.v1'
+const BREACH_WINDOW_MS = 6 * 60 * 60 * 1000
+function breachWindowStart(nowMs) {
+  const d = new Date(nowMs)
+  const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  return midnight + Math.floor((nowMs - midnight) / BREACH_WINDOW_MS) * BREACH_WINDOW_MS
+}
+function readBreachPlan(nowMs) {
+  const start = breachWindowStart(nowMs)
+  let plan = null
+  try {
+    plan = JSON.parse(window.localStorage.getItem(BREACH_STORE) || 'null')
+  } catch (error) {
+    plan = null
+  }
+  if (!plan || plan.window !== start) {
+    plan = { window: start, fired: false, at: 0, nextAt: start + Math.random() * BREACH_WINDOW_MS }
+    try {
+      window.localStorage.setItem(BREACH_STORE, JSON.stringify(plan))
+    } catch (error) {}
+  }
+  return plan
+}
+function saveBreachPlan(plan) {
+  try {
+    window.localStorage.setItem(BREACH_STORE, JSON.stringify(plan))
+  } catch (error) {}
+}
+
     // Two pieces, cut once at the peduncle: the body drops a wedge and the
     // flukes own it back with a narrow overlap, so the seam stays welded while
     // the tail swings. That reads as a hinged tail instead of a sliced mark.
@@ -1089,7 +1120,7 @@ window.__ModuleLoader__.load({
           y: props.height * 0.6,
           vx: 0,
           vy: 0,
-          facing: 1,
+          facing: props.homeFacing || 1,
           phase: Math.random() * Math.PI * 2,
           wagPhase: Math.random() * Math.PI * 2,
           tx: 0,
@@ -1541,7 +1572,8 @@ window.__ModuleLoader__.load({
         : []
 
       const left = Math.round((props.width - pxW) * 0.5)
-      const fromBottom = props.y > (props.height || 94) * 0.55
+      const fromBottom =
+        props.fromBottom === undefined ? props.y > (props.height || 94) * 0.55 : !!props.fromBottom
       const surfaceY = -pxH * 0.823
       const boxH = props.height || 94
       const edgeY = fromBottom ? boxH - 4 : 4
@@ -1962,8 +1994,14 @@ window.__ModuleLoader__.load({
 
       // A tap on the whale sends it up and out of the card, then back in.
       function startBreach(x, y) {
-        if (breach !== null) return
+        if (breach !== null) return false
+        const plan = readBreachPlan(Date.now())
+        if (plan.fired) return false
+        plan.fired = true
+        plan.at = Date.now()
+        saveBreachPlan(plan)
         setBreach({ id: Date.now(), x: x, y: y, size: Math.round(whaleSizeFor(width) * whaleScaleOf(effective)) })
+        return true
       }
 
       // Liquid pass: a travelling turbulence drags the type sideways the way a
@@ -2144,14 +2182,13 @@ window.__ModuleLoader__.load({
         load(false)
         // Show the new breach once per page load so the hand-off can be judged
         // without hunting for the fish first.
-        if (!mountBreachShown) {
-          mountBreachShown = true
-          window.setTimeout(function () {
-            if (!alive.current) return
-            const box = { w: window.innerWidth || 1280, h: window.innerHeight || 800 }
-            startBreach(Math.min(240, box.w - 200), 60)
-          }, 1600)
-        }
+        const breachTimer = setInterval(function () {
+          if (!alive.current) return
+          const plan = readBreachPlan(Date.now())
+          if (!plan.fired && Date.now() >= plan.nextAt) {
+            startBreach((window.innerWidth || 1280) / 2, 46)
+          }
+        }, 20000)
         const poll = setInterval(function () {
           load(false)
         }, POLL_MS)
@@ -2172,6 +2209,7 @@ window.__ModuleLoader__.load({
         return function () {
           alive.current = false
           clearInterval(poll)
+        clearInterval(breachTimer)
           clearInterval(tick)
           if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible)
           if (typeof window !== 'undefined') window.removeEventListener('resize', onResize)
@@ -2865,6 +2903,16 @@ window.__ModuleLoader__.load({
           )
         : null
 
+      // The window is cut in four by its two centre lines. A whale in the top
+      // half breaches downward from the card's bottom edge, and in the bottom
+      // half it rises from the top edge, so the leap always points inward.
+      const probeW = width
+      const probeH = height === null ? 94 : height
+      const probeLeft = posX === null ? 14 : posX
+      const probeTop = posY === null ? viewport.h - 78 - probeH : posY
+      const breachFromBottom = probeTop + probeH / 2 < viewport.h / 2
+      const homeFacing = probeLeft + probeW / 2 < viewport.w / 2 ? 1 : -1
+
       const card = h(
         'div',
         {
@@ -3069,6 +3117,7 @@ window.__ModuleLoader__.load({
           size: Math.round(whaleSizeFor(width) * whaleScaleOf(effective)),
           tone: night ? 'night' : 'day',
           hidden: breach !== null,
+          homeFacing: homeFacing,
           calm: hovered,
           posRef: whalePos,
           startleRef: startle,
@@ -3078,6 +3127,7 @@ window.__ModuleLoader__.load({
         breach
           ? h(BreachWhale, {
               key: breach.id,
+              fromBottom: breachFromBottom,
               width: width,
               height: panelOpen || height === null ? 96 : height,
               x: breach.x,
