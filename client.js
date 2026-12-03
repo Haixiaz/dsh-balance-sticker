@@ -1091,9 +1091,9 @@ window.__ModuleLoader__.load({
           if (tailRef.current) {
             // Sway reads as a flick: the flukes lift and settle a touch while
             // the peduncle stays put, so the feathered seam never shows.
-            const amp = 0.55 + swim * 0.45
-            const dy = beat * 1.9 * amp
-            const deg = beat * (2.4 + swim * 2.6)
+            const amp = 0.5 + swim * 0.5
+            const dy = beat * 1.5 * amp
+            const deg = beat * (1.9 + swim * 2.2)
             tailRef.current.style.transform = 'translateY(' + dy.toFixed(2) + 'px) rotate(' + deg.toFixed(2) + 'deg)'
           }
           const bank = beat * 1.8 + (b.vy / (Math.abs(b.vx) + 46)) * 7
