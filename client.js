@@ -1373,7 +1373,9 @@ function saveBreachPlan(plan) {
         const SINK = 420
         const DIVE = 420
         const start = performance.now()
-        const entryX = Math.max(26, Math.min(props.width - 26, props.x + 24))
+        const flipX = !!props.flipX
+      const rawEntry = Math.max(26, Math.min(props.width - 26, props.x + 24))
+      const entryX = flipX ? props.width - rawEntry : rawEntry
         let frame = 0
         let alive = true
         let splashed = false
@@ -1601,7 +1603,7 @@ function saveBreachPlan(plan) {
                 backgroundImage: 'url("' + art + '")',
                 backgroundSize: pxW * WHALE_ATLAS.columns + 'px ' + pxH * Math.ceil(WHALE_ATLAS.frames / WHALE_ATLAS.columns) + 'px',
                 backgroundPosition: '0px 0px',
-                transform: fromBottom ? 'scaleY(-1)' : 'none',
+                transform: 'scale(' + (flipX ? -1 : 1) + ',' + (fromBottom ? -1 : 1) + ')',
               },
             })
           : null,
@@ -2942,8 +2944,9 @@ function saveBreachPlan(plan) {
       const probeH = height === null ? 94 : height
       const probeLeft = posX === null ? 14 : posX
       const probeTop = posY === null ? viewport.h - 78 - probeH : posY
-      const breachFromBottom = probeTop + probeH / 2 > viewport.h / 2
-      const homeFacing = probeLeft + probeW / 2 < viewport.w / 2 ? -1 : 1
+      const breachFromBottom = probeTop + probeH / 2 < viewport.h / 2
+      const halfLeft = probeLeft + probeW / 2 < viewport.w / 2
+      const homeFacing = halfLeft ? 1 : -1
 
       const card = h(
         'div',
@@ -3166,6 +3169,7 @@ function saveBreachPlan(plan) {
           ? h(BreachWhale, {
               key: breach.id,
               fromBottom: breachFromBottom,
+              flipX: !halfLeft,
               width: width,
               height: panelOpen || height === null ? 96 : height,
               x: breach.x,
