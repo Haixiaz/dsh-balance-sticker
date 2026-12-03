@@ -846,29 +846,11 @@ window.__ModuleLoader__.load({
       const terminal = Math.abs(cos) * radius
       const rotation = normalizeAngle((typeof tiltDeg === 'number' ? tiltDeg : waxing ? 90 : 270) - (waxing ? 90 : 270))
       const limbSweep = waxing ? 1 : 0
-      // Terminator sweep: opposite the limb on the crescent side, same on the gibbous side.
       const returnSweep = cos < 0 ? limbSweep : 1 - limbSweep
       const lit =
         'M ' + c + ' ' + (c - radius) +
         ' A ' + radius + ' ' + radius + ' 0 0 ' + limbSweep + ' ' + c + ' ' + (c + radius) +
         ' A ' + terminal + ' ' + radius + ' 0 0 ' + returnSweep + ' ' + c + ' ' + (c - radius) + ' Z'
-      const halo = h('circle', { cx: c, cy: c, r: 11.3, fill: 'url(#' + uid + '-halo)' })
-      // Even on its dark side a real moon is not a bright disc: keep it a breath of
-      // grey so a thin crescent never reads as a half-lit circle.
-      const darkDisc = h('circle', {
-        cx: c,
-        cy: c,
-        r: radius,
-        fill: 'rgba(150,166,190,0.07)',
-      })
-      // Grazing light: transparent at the sun-side limb, dimming towards the terminator.
-      const shade = h('rect', {
-        x: 0,
-        y: 0,
-        width: 24,
-        height: 24,
-        fill: 'url(#' + uid + '-shade)',
-      })
       return h(
         'svg',
         {
@@ -882,64 +864,49 @@ window.__ModuleLoader__.load({
           'defs',
           null,
           h(
-            'radialGradient',
-            { id: uid + '-halo', cx: '50%', cy: '50%', r: '50%' },
-            h('stop', { offset: '54%', stopColor: '#dfe9ff', stopOpacity: '0.18' }),
-            h('stop', { offset: '100%', stopColor: '#dfe9ff', stopOpacity: '0' }),
-          ),
-          h(
-            'linearGradient',
-            {
-              id: uid + '-shade',
-              x1: waxing ? '1' : '0',
-              y1: '0',
-              x2: waxing ? '0' : '1',
-              y2: '0',
-            },
-            h('stop', { offset: '0%', stopColor: '#0b0f17', stopOpacity: '0' }),
-            h('stop', { offset: '62%', stopColor: '#0b0f17', stopOpacity: '0.02' }),
-            h('stop', { offset: '100%', stopColor: '#0b0f17', stopOpacity: '0.12' }),
+            'filter',
+            { id: uid + '-soft', x: '-20%', y: '-20%', width: '140%', height: '140%', colorInterpolationFilters: 'sRGB' },
+            h('feGaussianBlur', { stdDeviation: '0.7' }),
           ),
           h(
             'filter',
-            { id: uid + '-edge', x: '-10%', y: '-10%', width: '120%', height: '120%' },
-            h('feGaussianBlur', { stdDeviation: '0.22' }),
-          ),
-          h(
-            'mask',
-            { id: uid + '-lit', maskUnits: 'userSpaceOnUse', x: '0', y: '0', width: '24', height: '24' },
-            h('path', { d: lit, fill: '#ffffff', filter: 'url(#' + uid + '-edge)' }),
+            { id: uid + '-mono', colorInterpolationFilters: 'sRGB' },
+            h('feColorMatrix', { type: 'saturate', values: '0' }),
           ),
           h('clipPath', { id: uid + '-disc' }, h('circle', { cx: c, cy: c, r: radius })),
+          // The night is a translucent film over the whole sphere; the lit lune is cut
+          // out of the film with a soft edge, so the light only fades — nothing is
+          // removed from the surface and no rim is left along the limb.
+          h(
+            'mask',
+            { id: uid + '-night', maskUnits: 'userSpaceOnUse', x: '0', y: '0', width: '24', height: '24' },
+            h('rect', { x: '0', y: '0', width: '24', height: '24', fill: '#ffffff' }),
+            h('path', { d: lit, fill: '#000000', filter: 'url(#' + uid + '-soft)' }),
+          ),
         ),
-        halo,
-        darkDisc,
         h(
           'g',
           { transform: 'rotate(' + rotation + ' 12 12)' },
-          h(
-            'g',
-            { mask: 'url(#' + uid + '-lit)' },
-            h('image', {
-              href: MOON_TEX,
-              x: '2.0',
-              y: '2.0',
-              width: '20',
-              height: '20',
-              preserveAspectRatio: 'xMidYMid slice',
-              clipPath: 'url(#' + uid + '-disc)',
-            }),
-            shade,
-            // Only the illuminated rim catches the light (this group is masked).
-            h('circle', {
-              cx: c,
-              cy: c,
-              r: radius - 0.2,
-              fill: 'none',
-              stroke: 'rgba(255,255,255,0.5)',
-              strokeWidth: '0.42',
-            }),
-          ),
+          // The photo's own limb sits exactly on the clip circle: the bright rim of the
+          // texture is the moon's edge, so nothing is cut mid-toned.
+          h('image', {
+            href: MOON_TEX,
+            x: '1.18',
+            y: '1.18',
+            width: '21.64',
+            height: '21.64',
+            preserveAspectRatio: 'xMidYMid slice',
+            clipPath: 'url(#' + uid + '-disc)',
+            filter: 'url(#' + uid + '-mono)',
+          }),
+          h('circle', {
+            cx: c,
+            cy: c,
+            r: radius,
+            fill: '#05070e',
+            'fill-opacity': '0.86',
+            mask: 'url(#' + uid + '-night)',
+          }),
         ),
       )
     }
@@ -2052,11 +2019,15 @@ function saveBreachPlan(plan) {
         if (prefsRef.current && prefsRef.current.edgeHide === false) return ''
         const viewWidth = window.innerWidth || 1280
         const viewHeight = window.innerHeight || 800
-        // These limits mirror the drag clamp in onPointerMove.
-        if (x <= 60 - w + 2) return 'left'
-        if (x >= viewWidth - 60 - 2) return 'right'
-        if (y <= 4 + 2) return 'top'
-        if (y >= viewHeight - 46 - 2) return 'bottom'
+        // Dock when the card is pushed flush against a viewport edge. The clamp
+        // in onPointerMove keeps the card fully visible, so every edge is
+        // reachable with the pointer and the thresholds stay symmetric. A card
+        // resting near (but not on) an edge never docks on its own: only an
+        // explicit push to within 2px of the edge does.
+        if (x <= 2) return 'left'
+        if (x >= viewWidth - w - 2) return 'right'
+        if (y <= 2) return 'top'
+        if (y >= viewHeight - h - 2) return 'bottom'
         return ''
       }
 
@@ -2245,8 +2216,12 @@ function saveBreachPlan(plan) {
         const viewWidth = window.innerWidth || 1280
         const viewHeight = window.innerHeight || 800
         if (start.mode === 'move') {
-          const nextX = Math.min(Math.max(start.x + deltaX, 60 - start.w), viewWidth - 60)
-          const nextY = Math.min(Math.max(start.y + deltaY, 4), viewHeight - 46)
+          // Keep the card fully on screen so the pointer can always push it to
+          // any edge; the previous clamp (60px off-screen each side) made the
+          // left/right/bottom edges unreachable because the grab point is
+          // inside the card.
+          const nextX = Math.min(Math.max(start.x + deltaX, 0), viewWidth - start.w)
+          const nextY = Math.min(Math.max(start.y + deltaY, 0), viewHeight - start.h)
           // Keep start.x/start.y as immutable anchors: nextX is always
           // anchor + (pointer - pointerX). Mutating the anchor here would
           // double-count every move's delta and make the card lag then
