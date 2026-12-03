@@ -120,6 +120,9 @@ window.__ModuleLoader__.load({
       glassNight: '夜间透明',
       panelAlpha: '面板透明',
       ripple: '涟漪',
+    breachSpent: '本时段已飞过',
+    breachQuota: '飞行额度',
+    roll: '重新掷点',
       whaleScale: '鲸鱼大小',
       hours: ' 小时',
       minutes: ' 分',
@@ -179,6 +182,9 @@ window.__ModuleLoader__.load({
       glassNight: 'Night opacity',
       panelAlpha: 'Panel opacity',
       ripple: 'Ripple',
+    breachSpent: 'Already flew',
+    breachQuota: 'Breach',
+    roll: 'Re-roll',
       whaleScale: 'Whale size',
       hours: 'h',
       minutes: 'm',
@@ -304,6 +310,7 @@ window.__ModuleLoader__.load({
       '.dshbs-inlen{margin-left:calc(3px * var(--dshbs-s,1));font-size:calc(8.8px * var(--dshbs-s,1));font-weight:500;',
       'opacity:.66;letter-spacing:0}',
       '.dshbs-next{color:var(--dshbs-next);white-space:nowrap}',
+      '.dshbs-quota{position:absolute;right:8px;bottom:5px;z-index:7;pointer-events:none;padding:1px 6px;border-radius:999px;font-size:10px;line-height:15px;color:#ffd9a8;background:rgba(46,35,20,.78);border:1px solid rgba(240,166,60,.45)}',
       '.dshbs-edge{position:fixed;z-index:2147483000;pointer-events:auto}',
       '.dshbs-edge-left{left:0;top:0;width:18px;height:100vh}',
       '.dshbs-edge-right{right:0;top:0;width:18px;height:100vh}',
@@ -992,8 +999,8 @@ function saveBreachPlan(plan) {
       whaleSeq += 1
       const uid = 'dshbs-whale-' + whaleSeq
       const height = Math.round((size * WHALE_VIEW.h) / WHALE_VIEW.w * 100) / 100
-      const tailShape = 'M12.7 0 L23.16 0 L23.16 11.2 L13.5 9.5 Z'
-      const holeShape = 'M12.7 0 L23.16 0 L23.16 11.2 L13.5 9.5 Z'
+      const tailShape = 'M13.9 0.6 L23.16 0 L23.16 10.6 L14.7 10.4 Z'
+      const holeShape = 'M14.6 0.6 L23.16 0 L23.16 10.6 L15.4 10.4 Z'
       return h(
         'svg',
         {
@@ -1016,7 +1023,7 @@ function saveBreachPlan(plan) {
             className: 'dshbs-whale-tail',
             clipPath: 'url(#' + uid + '-t)',
             ref: settings.tailRef || null,
-            style: { transformBox: 'view-box', transformOrigin: '14.1px 9.1px' },
+            style: { transformBox: 'view-box', transformOrigin: '14.3px 10.4px' },
           },
           h('path', { d: WHALE_PATH, fill: 'currentColor' }),
         ),
@@ -1846,6 +1853,7 @@ function saveBreachPlan(plan) {
       const [panelOpen, setPanelOpen] = React.useState(false)
       const [activeDrag, setActiveDrag] = React.useState('')
       const [peek, setPeek] = React.useState(false)
+      const [quotaHint, setQuotaHint] = React.useState(false)
       const [hovered, setHovered] = React.useState(false)
       const [platformPage, setPlatformPage] = React.useState(null)
       const [breach, setBreach] = React.useState(null)
@@ -1996,7 +2004,13 @@ function saveBreachPlan(plan) {
       function startBreach(x, y) {
         if (breach !== null) return false
         const plan = readBreachPlan(Date.now())
-        if (plan.fired) return false
+        if (plan.fired) {
+          setQuotaHint(true)
+          window.setTimeout(function () {
+            setQuotaHint(false)
+          }, 1600)
+          return false
+        }
         plan.fired = true
         plan.at = Date.now()
         saveBreachPlan(plan)
@@ -2565,6 +2579,24 @@ function saveBreachPlan(plan) {
               }),
             ),
             panelRow(
+              t('breachQuota'),
+              h(
+                'button',
+                {
+                  className: 'dshbs-mini',
+                  type: 'button',
+                  'data-dshbs-static': 'true',
+                  onClick: function () {
+                    try {
+                      window.localStorage.removeItem(BREACH_STORE)
+                    } catch (error) {}
+                    setQuotaHint(false)
+                  },
+                },
+                t('roll'),
+              ),
+            ),
+            panelRow(
               t('ripple'),
               h('input', {
                 className: 'dshbs-range',
@@ -2965,6 +2997,7 @@ function saveBreachPlan(plan) {
           },
         },
         h('span', { className: 'dshbs-glint', 'aria-hidden': 'true' }),
+        quotaHint ? h('div', { className: 'dshbs-quota' }, translate('breachSpent')) : null,
         h(
           'svg',
           { className: 'dshbs-filter-defs', 'aria-hidden': 'true' },
@@ -2975,10 +3008,10 @@ function saveBreachPlan(plan) {
               'filter',
               {
                 id: 'dshbs-liquid-filter',
-                x: '-12%',
-                y: '-12%',
-                width: '124%',
-                height: '124%',
+                x: '0%',
+                y: '0%',
+                width: '100%',
+                height: '100%',
                 colorInterpolationFilters: 'sRGB',
               },
               h('feTurbulence', {
