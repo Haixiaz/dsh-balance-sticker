@@ -389,6 +389,8 @@ window.__ModuleLoader__.load({
       '.dshbs-pixel{position:absolute;pointer-events:none;background-repeat:no-repeat;',
       'image-rendering:pixelated;filter:grayscale(1) brightness(1.16) contrast(.94) opacity(.8);',
       'will-change:background-position,opacity,top}',
+      '.dshbs-pixel-canvas{position:absolute;pointer-events:none;image-rendering:pixelated;',
+      'color:var(--dshbs-whale,#476cf0);will-change:opacity,top}',
       '.dshbs-surface{position:absolute;left:0;right:0;top:-1px;height:2px;pointer-events:none;',
       'background:linear-gradient(90deg,transparent,rgba(206,232,255,.72),transparent);',
       'box-shadow:0 0 14px rgba(168,208,255,.45);border-radius:2px}',
@@ -1131,6 +1133,127 @@ function saveBreachPlan(plan) {
       }
     }
 
+    // Two extra renderings of the hero sprite, mirroring the home page's two
+    // fills: "pixels" (a field of coloured dots whose radius is the atlas's red
+    // channel and whose opacity is its green channel) and "code" (the whale's
+    // silhouette filled with monospace source lines). They rotate with the plain
+    // sprite so the leap reads differently on each trigger.
+    const WHALE_PHRASES = [
+      '// Everything is a plugin',
+      'ctx.plugin(Agent)',
+      'await agent.run()',
+      'ctx.on("turn/end", next)',
+      'const tools = ctx.tools',
+      'await session.append(event)',
+      'return next()',
+      'ctx.effect(() => dispose)',
+      'const { skills } = ctx',
+      'yield tool.result',
+      'type Context = Harness',
+      'MCP.connect()',
+      'useSession()',
+      'const workspace = cwd',
+      'await runtime.start()',
+      '// Creator Mode',
+    ]
+    const BREACH_MODES = ['sprite', 'pixels', 'code']
+    let breachModeSeq = 0
+
+    // Raw (un-keyed) atlas pixels: red = dot radius, green = dot opacity.
+    let whaleAtlasRawCache = null
+    function readWhaleAtlasRaw(img) {
+      if (whaleAtlasRawCache) return whaleAtlasRawCache
+      try {
+        const canvas = document.createElement('canvas')
+        canvas.width = img.naturalWidth
+        canvas.height = img.naturalHeight
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return null
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        whaleAtlasRawCache = ctx.getImageData(0, 0, canvas.width, canvas.height).data
+        return whaleAtlasRawCache
+      } catch (error) {
+        return null
+      }
+    }
+
+    let codeLetteringCache = null
+    function codeLettering(pxW, pxH) {
+      if (codeLetteringCache && codeLetteringCache.w === pxW && codeLetteringCache.h === pxH) return codeLetteringCache.canvas
+      const canvas = document.createElement('canvas')
+      canvas.width = pxW
+      canvas.height = pxH
+      const ink = canvas.getContext('2d')
+      const fontSize = Math.max(6, Math.round(pxW / 32))
+      ink.font = '500 ' + fontSize + 'px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
+      ink.textBaseline = 'middle'
+      let seed = 2654435769
+      function rnd() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+        return seed / 4294967296
+      }
+      for (let y = fontSize; y < pxH; y += fontSize * 1.2) {
+        for (let x = -rnd() * fontSize * 8; x < pxW; ) {
+          const text = WHALE_PHRASES[Math.floor(rnd() * WHALE_PHRASES.length)]
+          ink.globalAlpha = 0.55 + rnd() * 0.45
+          ink.fillText(text, x, y)
+          x += ink.measureText(text).width + fontSize * (0.3 + rnd() * 0.6)
+        }
+      }
+      ink.globalAlpha = 1
+      codeLetteringCache = { w: pxW, h: pxH, canvas }
+      return canvas
+    }
+
+    let codeMaskCanvas = null
+    let codeMaskImage = null
+
+    function paintPixels(ctx, index, raw, pxW, pxH, color) {
+      const cell = pxW / WHALE_ATLAS.width
+      const offsetX = (index % WHALE_ATLAS.columns) * WHALE_ATLAS.width
+      const offsetY = Math.floor(index / WHALE_ATLAS.columns) * WHALE_ATLAS.height
+      const stride = WHALE_ATLAS.width * WHALE_ATLAS.columns
+      ctx.clearRect(0, 0, pxW, pxH)
+      ctx.fillStyle = color
+      for (let y = 0; y < WHALE_ATLAS.height; y++) {
+        for (let x = 0; x < WHALE_ATLAS.width; x++) {
+          const o = ((offsetY + y) * stride + offsetX + x) * 4
+          const a = raw[o + 1] / 255
+          if (a < 0.015) continue
+          ctx.globalAlpha = a * 0.65 * 0.8
+          ctx.beginPath()
+          ctx.arc((x + 0.5) * cell, (y + 0.5) * cell, Math.max((raw[o] / 255) * cell, 0.5), 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+      ctx.globalAlpha = 1
+    }
+
+    function paintCode(ctx, index, raw, pxW, pxH) {
+      const lettering = codeLettering(pxW, pxH)
+      if (!codeMaskCanvas) {
+        codeMaskCanvas = document.createElement('canvas')
+        codeMaskCanvas.width = WHALE_ATLAS.width
+        codeMaskCanvas.height = WHALE_ATLAS.height
+        codeMaskImage = codeMaskCanvas.getContext('2d').createImageData(WHALE_ATLAS.width, WHALE_ATLAS.height)
+      }
+      const offsetX = (index % WHALE_ATLAS.columns) * WHALE_ATLAS.width
+      const offsetY = Math.floor(index / WHALE_ATLAS.columns) * WHALE_ATLAS.height
+      const stride = WHALE_ATLAS.width * WHALE_ATLAS.columns
+      for (let y = 0; y < WHALE_ATLAS.height; y++) {
+        for (let x = 0; x < WHALE_ATLAS.width; x++) {
+          const o = ((offsetY + y) * stride + offsetX + x) * 4
+          codeMaskImage.data[(y * WHALE_ATLAS.width + x) * 4 + 3] = raw[o + 1]
+        }
+      }
+      codeMaskCanvas.getContext('2d').putImageData(codeMaskImage, 0, 0)
+      ctx.clearRect(0, 0, pxW, pxH)
+      ctx.drawImage(lettering, 0, 0)
+      ctx.globalCompositeOperation = 'destination-in'
+      ctx.drawImage(codeMaskCanvas, 0, 0, pxW, pxH)
+      ctx.globalCompositeOperation = 'source-over'
+    }
+
     function whaleAtlasUrl() {
       if (whaleAtlasCache !== null) return whaleAtlasCache
       let url = ''
@@ -1383,6 +1506,17 @@ function saveBreachPlan(plan) {
       doneRef.current = props.onDone
       const atlas = whaleAtlasUrl()
       const [keyed, setKeyed] = React.useState(null)
+      // Rotate the leap's rendering across the three fills the home hero ships:
+      // the plain sprite, the pixel-dot field, and the code-lettered silhouette.
+      const modeRef = React.useRef(null)
+      if (modeRef.current === null) {
+        modeRef.current = BREACH_MODES[breachModeSeq % BREACH_MODES.length]
+        breachModeSeq += 1
+      }
+      const mode = modeRef.current
+      const [raw, setRaw] = React.useState(null)
+      const rawRef = React.useRef(null)
+      rawRef.current = raw
       React.useEffect(function () {
         if (!atlas || whaleAtlasKeyedCache) {
           if (whaleAtlasKeyedCache) setKeyed(whaleAtlasKeyedCache)
@@ -1403,6 +1537,24 @@ function saveBreachPlan(plan) {
           alive = false
         }
       }, [atlas])
+      React.useEffect(function () {
+        if (mode === 'sprite' || !atlas) return undefined
+        if (whaleAtlasRawCache) {
+          setRaw(whaleAtlasRawCache)
+          return undefined
+        }
+        let alive = true
+        const img = new Image()
+        img.onload = function () {
+          if (!alive) return
+          const data = readWhaleAtlasRaw(img)
+          if (data) setRaw(data)
+        }
+        img.src = atlas
+        return function () {
+          alive = false
+        }
+      }, [atlas, mode])
       const art = keyed || atlas
       const pxW = Math.round(Math.max(150, Math.min(props.width, 320)))
       const pxH = Math.round((pxW * WHALE_ATLAS.height) / WHALE_ATLAS.width)
@@ -1478,12 +1630,22 @@ function saveBreachPlan(plan) {
           whale.style.opacity = alpha
         }
 
-        function sprite(index) {
+        function paintFrame(index) {
           const node = pixelRef.current
           if (!node) return
-          const col = index % WHALE_ATLAS.columns
-          const row = Math.floor(index / WHALE_ATLAS.columns)
-          node.style.backgroundPosition = (-col * pxW).toFixed(0) + 'px ' + (-row * pxH).toFixed(0) + 'px'
+          if (mode === 'sprite') {
+            const col = index % WHALE_ATLAS.columns
+            const row = Math.floor(index / WHALE_ATLAS.columns)
+            node.style.backgroundPosition = (-col * pxW).toFixed(0) + 'px ' + (-row * pxH).toFixed(0) + 'px'
+            return
+          }
+          const data = rawRef.current
+          if (!data) return
+          const ctx = node.getContext && node.getContext('2d')
+          if (!ctx) return
+          const color = getComputedStyle(node).color || '#476cf0'
+          if (mode === 'pixels') paintPixels(ctx, index, data, pxW, pxH, color)
+          else paintCode(ctx, index, data, pxW, pxH)
         }
 
         function show(value) {
@@ -1536,7 +1698,7 @@ function saveBreachPlan(plan) {
           if (t < RISE + BLOOM && atlasReady) {
             if (stage !== 'bloom') {
               stage = 'bloom'
-              sprite(0)
+              paintFrame(0)
               sink(0)
             }
             const p = clamp01((t - RISE) / BLOOM)
@@ -1547,7 +1709,7 @@ function saveBreachPlan(plan) {
             const grow = 1 + (Math.min(target, 3.4) - 1) * eased
             place(entryX, edgeY + props.size * 0.5 * eased, props.size, riseAngle, String(1 - eased), grow)
             show(0.12 + 0.88 * eased)
-            sprite(Math.floor((p * BLOOM / 1000) * WHALE_ATLAS.fps))
+            paintFrame(Math.floor((p * BLOOM / 1000) * WHALE_ATLAS.fps))
             return
           }
 
@@ -1560,7 +1722,7 @@ function saveBreachPlan(plan) {
             const local = t - RISE - BLOOM
             place(entryX, edgeY + props.size * 0.5, props.size, riseAngle, '0')
             const frames = Math.floor((local / 1000) * WHALE_ATLAS.fps)
-            sprite(Math.min(WHALE_ATLAS.frames - 1, frames))
+            paintFrame(Math.min(WHALE_ATLAS.frames - 1, frames))
             return
           }
 
@@ -1570,7 +1732,7 @@ function saveBreachPlan(plan) {
           if (t < RISE + BLOOM + BREACH + SINK && atlasReady) {
             if (stage !== 'sink') {
               stage = 'sink'
-              sprite(WHALE_ATLAS.frames - 1)
+              paintFrame(WHALE_ATLAS.frames - 1)
             }
             const p = clamp01((t - RISE - BLOOM - BREACH) / SINK)
             sink(easeIn(p))
@@ -1690,21 +1852,36 @@ function saveBreachPlan(plan) {
         'div',
         { className: 'dshbs-breach', 'data-dshbs-static': 'true', 'data-atlas': atlas ? '1' : '0' },
         atlas
-          ? h('div', {
-              className: 'dshbs-pixel',
-              ref: pixelRef,
-              style: {
-                width: pxW + 'px',
-                height: pxH + 'px',
-                left: left + 'px',
-                top: (fromBottom ? boxH - pxH * 0.177 : surfaceY) + 'px',
-                opacity: 0,
-                backgroundImage: 'url("' + art + '")',
-                backgroundSize: pxW * WHALE_ATLAS.columns + 'px ' + pxH * Math.ceil(WHALE_ATLAS.frames / WHALE_ATLAS.columns) + 'px',
-                backgroundPosition: '0px 0px',
-                transform: 'scale(' + (props.flipX ? -1 : 1) + ',' + (fromBottom ? -1 : 1) + ')',
-              },
-            })
+          ? mode === 'sprite'
+            ? h('div', {
+                className: 'dshbs-pixel',
+                ref: pixelRef,
+                style: {
+                  width: pxW + 'px',
+                  height: pxH + 'px',
+                  left: left + 'px',
+                  top: (fromBottom ? boxH - pxH * 0.177 : surfaceY) + 'px',
+                  opacity: 0,
+                  backgroundImage: 'url("' + art + '")',
+                  backgroundSize: pxW * WHALE_ATLAS.columns + 'px ' + pxH * Math.ceil(WHALE_ATLAS.frames / WHALE_ATLAS.columns) + 'px',
+                  backgroundPosition: '0px 0px',
+                  transform: 'scale(' + (props.flipX ? -1 : 1) + ',' + (fromBottom ? -1 : 1) + ')',
+                },
+              })
+            : h('canvas', {
+                className: 'dshbs-pixel dshbs-pixel-canvas',
+                ref: pixelRef,
+                width: pxW,
+                height: pxH,
+                style: {
+                  width: pxW + 'px',
+                  height: pxH + 'px',
+                  left: left + 'px',
+                  top: (fromBottom ? boxH - pxH * 0.177 : surfaceY) + 'px',
+                  opacity: 0,
+                  transform: 'scale(' + (props.flipX ? -1 : 1) + ',' + (fromBottom ? -1 : 1) + ')',
+                },
+              })
           : null,
         h('span', { className: 'dshbs-surface', 'aria-hidden': 'true' }),
         h('div', { className: 'dshbs-breach-whale', ref: whaleRef }, h('div', { style: { width: '64px', height: '48px' } }, whaleSvg(64))),
