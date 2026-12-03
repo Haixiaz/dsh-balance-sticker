@@ -295,7 +295,7 @@ window.__ModuleLoader__.load({
       'color:var(--dsw-alias-label-secondary);min-height:calc(14px * var(--dshbs-s,1));padding-right:0}',
       '.dshbs-sky{flex:none;margin-left:auto;display:inline-flex;align-items:center;justify-content:center;',
       'width:calc(19px * var(--dshbs-s,1));height:calc(19px * var(--dshbs-s,1));margin:0 0 calc(-1px * var(--dshbs-s,1)) auto;padding:0;border:0;background:transparent;flex:0 0 auto;',
-      'cursor:pointer;opacity:.95;filter:drop-shadow(0 0 3px rgba(150,175,210,.28));transition:opacity .15s ease,transform .15s ease}',
+      'cursor:pointer;opacity:.95;transition:opacity .15s ease,transform .15s ease}',
       '.dshbs-sky:hover{opacity:1;transform:scale(1.06)}',
       '.dshbs-sky:active{transform:scale(.94)}',
       '.dshbs-sky svg{display:block;width:100%;height:100%}',
@@ -406,10 +406,12 @@ window.__ModuleLoader__.load({
       '.dshbs-card.dshbs-docked{animation:none;transition:opacity .18s ease,box-shadow .18s ease,border-color .18s ease,transform .34s cubic-bezier(.22,.61,.36,1)}',
       '.dshbs-card.dshbs-docked.dshbs-peek{opacity:1}',
       '.dshbs-card.dshbs-docked.dshbs-peek .dshbs-resize{opacity:.5}',
-      // Sun / moon pin picks up the same tone as the glass.
+      // Sun / moon pin picks up the same tone as the glass. The glow now lives
+      // inside the SVG (a soft radial halo) instead of a CSS drop-shadow, which
+      // used to bake a hard square around the 19px pin.
       '.dshbs-sky{position:relative}',
-      '.dshbs-sky[data-tone="day"]{filter:drop-shadow(0 0 4px rgba(255,199,124,.42))}',
-      '.dshbs-sky[data-tone="night"]{filter:drop-shadow(0 0 5px rgba(138,178,255,.52))}',
+      '.dshbs-sky[data-tone="day"]{}',
+      '.dshbs-sky[data-tone="night"]{}',
       '.dshbs-sky[data-locked="true"]::after{content:"";position:absolute;inset:-2px;border-radius:999px;',
       'border:1px dashed rgba(152,190,255,.5);pointer-events:none}',
       // Bottom actions: reset stays flush with the labels above it, and the two
@@ -874,6 +876,14 @@ window.__ModuleLoader__.load({
             h('feColorMatrix', { type: 'saturate', values: '0' }),
           ),
           h('clipPath', { id: uid + '-disc' }, h('circle', { cx: c, cy: c, r: radius })),
+          // Soft halo drawn inside the SVG so it can't bake into a hard square.
+          h(
+            'radialGradient',
+            { id: uid + '-halo', cx: '50%', cy: '50%', r: '50%' },
+            h('stop', { offset: '0%', stopColor: '#8fb6ff', stopOpacity: '0.34' }),
+            h('stop', { offset: '55%', stopColor: '#7ea3ff', stopOpacity: '0.16' }),
+            h('stop', { offset: '100%', stopColor: '#7ea3ff', stopOpacity: '0' }),
+          ),
           // The night is a translucent film over the whole sphere; the lit lune is cut
           // out of the film with a soft edge, so the light only fades — nothing is
           // removed from the surface and no rim is left along the limb.
@@ -884,6 +894,7 @@ window.__ModuleLoader__.load({
             h('path', { d: lit, fill: '#000000', filter: 'url(#' + uid + '-soft)' }),
           ),
         ),
+        h('circle', { cx: c, cy: c, r: 11.6, fill: 'url(#' + uid + '-halo)' }),
         h(
           'g',
           { transform: 'rotate(' + rotation + ' 12 12)' },
