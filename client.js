@@ -2177,8 +2177,12 @@ function saveBreachPlan(plan) {
         if (start.mode === 'move') {
           const nextX = Math.min(Math.max(start.x + deltaX, 60 - start.w), viewWidth - 60)
           const nextY = Math.min(Math.max(start.y + deltaY, 4), viewHeight - 46)
-          start.x = Math.round(nextX)
-          start.y = Math.round(nextY)
+          // Keep start.x/start.y as immutable anchors: nextX is always
+          // anchor + (pointer - pointerX). Mutating the anchor here would
+          // double-count every move's delta and make the card lag then
+          // lurch away from the pointer.
+          start.lastX = Math.round(nextX)
+          start.lastY = Math.round(nextY)
           setPrefs(function (current) {
             return Object.assign({}, current || DEFAULTS, { x: Math.round(nextX), y: Math.round(nextY) })
           })
@@ -2203,9 +2207,12 @@ function saveBreachPlan(plan) {
         if (finished && finished.moved && finished.mode === 'move' && !base.dock && finished.travel > 10) {
           const viewWidth = window.innerWidth || 1280
           const viewHeight = window.innerHeight || 800
+          // Final clamped position = immutable anchor + last pointer delta.
+          const finalX = finished.lastX !== undefined ? finished.lastX : finished.x
+          const finalY = finished.lastY !== undefined ? finished.lastY : finished.y
           // Dock by the card's final clamped position: pushing it against an
           // edge (until it stops) hides it; a click or a short drag never docks.
-          const dock = dockAt(finished.x, finished.y, finished.w, finished.h)
+          const dock = dockAt(finalX, finalY, finished.w, finished.h)
           if (dock) {
             const patch = { dock: dock }
             if (dock === 'left') patch.x = 0
