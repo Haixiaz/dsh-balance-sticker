@@ -375,12 +375,12 @@ window.__ModuleLoader__.load({
       'rgba(214,236,255,calc(var(--dshbs-wave-a,.5) * .85)) 66%,',
       'rgba(160,206,255,calc(var(--dshbs-wave-a,.5) * .4)) 74%,',
       'rgba(150,198,255,0) 84%);',
-      'box-shadow:0 0 18px rgba(150,198,255,calc(var(--dshbs-wave-a,.5) * .28));',
+      'box-shadow:0 0 22px rgba(150,198,255,calc(var(--dshbs-wave-a,.5) * .28));',
       'pointer-events:none;animation:dshbs-wave 2.2s cubic-bezier(.14,.6,.24,1) forwards}',
       '@keyframes dshbs-wave{0%{opacity:0;transform:scale(.18)}',
       '22%{opacity:calc(.3 + var(--dshbs-wave-a,.5) * .6)}',
       '60%{opacity:calc(.14 + var(--dshbs-wave-a,.5) * .24)}',
-      '100%{opacity:0;transform:scale(calc(5.6 * var(--dshbs-ripple,1)))}}',
+      '100%{opacity:0;transform:scale(calc(var(--dshbs-wave-s,5.6) * var(--dshbs-ripple,1)))}}',
       '.dshbs-body.dshbs-liquid{filter:url(#dshbs-liquid-filter)}',
       '.dshbs-filter-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}',
       '.dshbs-breach{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:visible}',
@@ -1475,7 +1475,7 @@ function saveBreachPlan(plan) {
           const s = (size / 64) * (scaleMul === undefined ? 1 : scaleMul)
           whale.style.transform =
             'translate3d(' + (x - size * 0.5).toFixed(2) + 'px,' + (y - size * 0.5).toFixed(2) + 'px,0) ' +
-            'rotate(' + (angle * facingSign).toFixed(2) + 'deg) scale(' + (s * facingSign).toFixed(3) + ',' + s.toFixed(3) + ')'
+            'rotate(' + (angle * facingSign).toFixed(2) + 'deg) scale(' + (s * facingSign).toFixed(3) + ',' + (s * (fromBottom ? -1 : 1)).toFixed(3) + ')'
           whale.style.opacity = alpha
         }
 
@@ -2166,7 +2166,16 @@ function saveBreachPlan(plan) {
         const distance = fish ? Math.hypot(at.x - fish.x, at.y - fish.y) : 9999
         const reach = Math.max(0, 1 - distance / 220)
         const power = clampNumber(effective.ripple, 0, 100) / 100
-        const strength = Math.max(0.18, (0.3 + 0.7 * reach) * (0.45 + 0.55 * power))
+        // A tap near the centre ripples in a tight contained ring; a tap near a
+        // corner sends a ring that has to sweep the whole pane. Distance from the
+        // tap to the pane centre drives the spread, so position is always felt.
+        const cx = rect.width / 2
+        const cy = rect.height / 2
+        const span = Math.hypot(at.x - cx, at.y - cy)
+        const maxSpan = Math.hypot(cx, cy) || 1
+        const norm = Math.max(0, Math.min(1, span / maxSpan))
+        const spread = 3.2 + 3.6 * norm
+        const strength = Math.max(0.18, (0.3 + 0.7 * reach) * (0.45 + 0.55 * power) * (0.8 + 0.4 * norm))
         rippleSeq.current += 1
         const id = rippleSeq.current
         const born = Date.now()
@@ -2174,7 +2183,7 @@ function saveBreachPlan(plan) {
           const next = all.filter(function (item) {
             return born - item.born < 1700
           })
-          next.push({ id: id, x: at.x, y: at.y, born: born, strength: strength })
+          next.push({ id: id, x: at.x, y: at.y, born: born, strength: strength, spread: spread })
           return next
         })
         setDisturb({ id: id, amp: 0 })
@@ -3185,6 +3194,7 @@ function saveBreachPlan(plan) {
                   left: item.x + 'px',
                   top: item.y + 'px',
                   '--dshbs-wave-a': item.strength.toFixed(2),
+                  '--dshbs-wave-s': (item.spread === undefined ? 5.6 : item.spread).toFixed(2),
                   animationDelay: delay + 'ms',
                 },
               })
