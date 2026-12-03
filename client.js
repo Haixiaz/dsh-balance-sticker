@@ -1166,6 +1166,8 @@ function saveBreachPlan(plan) {
           facing: props.homeFacing || 1,
           phase: Math.random() * Math.PI * 2,
           wagPhase: Math.random() * Math.PI * 2,
+          moodPhase: Math.random() * Math.PI * 2,
+          wanderPhase: Math.random() * Math.PI * 2,
           tx: 0,
           ty: 0,
           next: 0,
@@ -1213,25 +1215,33 @@ function saveBreachPlan(plan) {
           const swim = Math.min(1, speed / 26)
           // The flukes beat on their own rhythm: a slow envelope opens and
           // closes the motion, so the fish wags in bursts instead of buzzing.
-          // Two overlaid sines (a slow roll and a faster flick) make the beat
-          // asymmetric, like a real caudal fin driving through water.
-          const roll = Math.sin(b.wagPhase * 0.9)
-          const flick = Math.sin(b.wagPhase * 3.1) * 0.42
-          const envelope = Math.pow(Math.max(0, Math.sin(b.wagPhase * 0.42)), 1.5)
-          const beat = (roll + flick) * envelope
+          // Three incommensurate partials (slow roll, mid flick, fast ripple)
+          // overlaid with a slowly-drifting mood make the beat non-repeating,
+          // like a live caudal fin instead of a metronome.
+          const t = b.wagPhase
+          const roll = Math.sin(t * 0.71)
+          const flick = Math.sin(t * 2.3 + 0.6) * 0.34
+          const ripple = Math.sin(t * 3.9 + 1.7) * 0.12
+          const mood = 0.55 + 0.45 * Math.sin(b.moodPhase)
+          const beat = (roll + flick + ripple) * mood
           if (tailRef.current) {
-            const amp = 0.6 + swim * 0.4
+            const amp = 1 + swim * 0.7
             // A hinged fluke only swings (no translate) — sliding it up or
             // down would pull the cut edge off the peduncle and open the seam.
-            const deg = beat * (3.2 + swim * 1.8)
+            const deg = beat * amp * 2.6
             tailRef.current.style.transform = 'rotate(' + deg.toFixed(2) + 'deg)'
           }
+          // Banking on the vertical velocity plus a gentle spine sway give the
+          // body a living wiggle as it swims, and a slow breath scales it a hair.
           const bank = (b.vy / (Math.abs(b.vx) + 46)) * 7
-          const tilt = Math.max(-15, Math.min(15, bank))
+          const sway = Math.sin(b.phase * 1.35) * (0.7 + swim * 1.1)
+          const tilt = Math.max(-15, Math.min(15, bank + sway))
+          const breathe = 1 + Math.sin(b.phase * 0.9) * 0.012
           const bob = Math.sin(b.phase) * (0.8 - swim * 0.3)
+          const sx = (b.facing >= 0 ? 1 : -1) * breathe
           whale.style.transform =
             'translate3d(' + (b.x - size * 0.5).toFixed(2) + 'px,' + (b.y - size * 0.5 + bob).toFixed(2) + 'px,0) ' +
-            'rotate(' + tilt.toFixed(2) + 'deg) scaleX(' + (b.facing >= 0 ? 1 : -1) + ')'
+            'rotate(' + tilt.toFixed(2) + 'deg) scale(' + sx.toFixed(3) + ',' + breathe.toFixed(3) + ')'
           // Crossing the glass edge dissolves the fish instead of cutting it:
           // it fades over the last few pixels and fades back in on return.
           const rim = Math.min(b.x, width - b.x, b.y, height - b.y) - size * 0.34
@@ -1279,6 +1289,9 @@ function saveBreachPlan(plan) {
           const speedBefore = Math.hypot(b.vx, b.vy)
           b.phase += dt * 1.8
           b.wagPhase += dt * (1.3 + Math.min(1, speedBefore / 60) * 2.4)
+          // The mood that opens/closes the tail beat drifts on its own slow
+          // clock, so the wag never settles into a loop.
+          b.moodPhase += dt * 0.55
           if (props.hidden) {
             paint()
             return
