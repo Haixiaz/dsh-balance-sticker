@@ -1927,6 +1927,26 @@ window.__ModuleLoader__.load({
         }, 620)
       }
 
+      // A page-level listener because the window's own chrome swallows pointer
+      // events along the very top edge; this watches the whole document instead.
+      React.useEffect(function () {
+        function onMove(event) {
+          const dock = prefsRef.current && prefsRef.current.dock
+          if (!dock) return
+          const near =
+            (dock === 'left' && event.clientX <= 20) ||
+            (dock === 'right' && event.clientX >= (window.innerWidth || 1280) - 20) ||
+            (dock === 'bottom' && event.clientY >= (window.innerHeight || 800) - 20) ||
+            (dock === 'top' && event.clientY <= 84)
+          if (near) hoverIn()
+          else hoverOut()
+        }
+        window.addEventListener('pointermove', onMove)
+        return function () {
+          window.removeEventListener('pointermove', onMove)
+        }
+      })
+
       function openPlatform(page) {
         const bridge = typeof window !== 'undefined' ? window.dshPlatform : null
         if (bridge && typeof bridge.open === 'function') {
