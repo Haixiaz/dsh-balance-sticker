@@ -999,8 +999,8 @@ function saveBreachPlan(plan) {
       whaleSeq += 1
       const uid = 'dshbs-whale-' + whaleSeq
       const height = Math.round((size * WHALE_VIEW.h) / WHALE_VIEW.w * 100) / 100
-      const tailShape = 'M13.9 0.6 L23.16 0 L23.16 10.6 L14.7 10.4 Z'
-      const holeShape = 'M14.6 0.6 L23.16 0 L23.16 10.6 L15.4 10.4 Z'
+      const tailShape = 'M15.15 1.4 L23.16 0 L23.16 9.4 L15.85 9.1 Z'
+      const holeShape = 'M15.75 1.4 L23.16 0 L23.16 9.4 L16.45 9.1 Z'
       return h(
         'svg',
         {
@@ -1023,7 +1023,7 @@ function saveBreachPlan(plan) {
             className: 'dshbs-whale-tail',
             clipPath: 'url(#' + uid + '-t)',
             ref: settings.tailRef || null,
-            style: { transformBox: 'view-box', transformOrigin: '14.3px 10.4px' },
+            style: { transformBox: 'view-box', transformOrigin: '15.8px 9.2px' },
           },
           h('path', { d: WHALE_PATH, fill: 'currentColor' }),
         ),
@@ -2942,8 +2942,8 @@ function saveBreachPlan(plan) {
       const probeH = height === null ? 94 : height
       const probeLeft = posX === null ? 14 : posX
       const probeTop = posY === null ? viewport.h - 78 - probeH : posY
-      const breachFromBottom = probeTop + probeH / 2 < viewport.h / 2
-      const homeFacing = probeLeft + probeW / 2 < viewport.w / 2 ? 1 : -1
+      const breachFromBottom = probeTop + probeH / 2 > viewport.h / 2
+      const homeFacing = probeLeft + probeW / 2 < viewport.w / 2 ? -1 : 1
 
       const card = h(
         'div',
