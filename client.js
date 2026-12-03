@@ -368,8 +368,8 @@ window.__ModuleLoader__.load({
       // The hero sprite sits with its water line exactly on the card's top edge,
       // so it blooms out of the same boundary the small whale crossed.
       '.dshbs-pixel{position:absolute;pointer-events:none;background-repeat:no-repeat;',
-      'image-rendering:pixelated;filter:brightness(1.06) contrast(1.04) saturate(1.05) opacity(.96);',
-      'mix-blend-mode:screen;will-change:background-position,opacity,top}',
+      'image-rendering:pixelated;filter:grayscale(1) brightness(1.16) contrast(.94) opacity(.8);',
+      'mix-blend-mode:plus-lighter;will-change:background-position,opacity,top}',
       '.dshbs-surface{position:absolute;left:0;right:0;top:-1px;height:2px;pointer-events:none;',
       'background:linear-gradient(90deg,transparent,rgba(206,232,255,.72),transparent);',
       'box-shadow:0 0 14px rgba(168,208,255,.45);border-radius:2px}',
@@ -1242,7 +1242,7 @@ window.__ModuleLoader__.load({
       const doneRef = React.useRef(props.onDone)
       doneRef.current = props.onDone
       const atlas = whaleAtlasUrl()
-      const pxW = Math.round(Math.max(150, Math.min(props.width * 1.04, 320)))
+      const pxW = Math.round(Math.max(150, Math.min(props.width, 320)))
       const pxH = Math.round((pxW * WHALE_ATLAS.height) / WHALE_ATLAS.width)
 
       React.useEffect(function () {
@@ -1314,7 +1314,7 @@ window.__ModuleLoader__.load({
         }
 
         function sink(value) {
-          if (pixelRef.current) pixelRef.current.style.top = (-pxH + pxH * 0.34 * value).toFixed(1) + 'px'
+          if (pixelRef.current) pixelRef.current.style.top = (surfaceY + pxH * 0.30 * value).toFixed(1) + 'px'
         }
 
         function step(now) {
@@ -1467,7 +1467,8 @@ window.__ModuleLoader__.load({
           })
         : []
 
-      const left = Math.max(6, Math.min(props.width - pxW - 6, Math.round(props.x - pxW * 0.5)))
+      const left = Math.round((props.width - pxW) * 0.5)
+      const surfaceY = -pxH * 0.823
 
       return h(
         'div',
@@ -1480,7 +1481,7 @@ window.__ModuleLoader__.load({
                 width: pxW + 'px',
                 height: pxH + 'px',
                 left: left + 'px',
-                top: -pxH + 'px',
+                top: surfaceY + 'px',
                 opacity: 0,
                 backgroundImage: 'url("' + atlas + '")',
                 backgroundSize: pxW * WHALE_ATLAS.columns + 'px ' + pxH * Math.ceil(WHALE_ATLAS.frames / WHALE_ATLAS.columns) + 'px',
