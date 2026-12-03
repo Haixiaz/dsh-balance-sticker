@@ -89,6 +89,7 @@ window.__ModuleLoader__.load({
     const PIN_SIZE = 20
     const WHALE_RATIO = 1.36
     const DOCK_PEEK = 12
+    const DOCK_PEEK_Y = 22
     const EDGE_SNAP = 16
     const RIPPLE_MS = 1100
     const WHALE_BLUE = '#476cf0'
@@ -303,6 +304,11 @@ window.__ModuleLoader__.load({
       '.dshbs-inlen{margin-left:calc(3px * var(--dshbs-s,1));font-size:calc(8.8px * var(--dshbs-s,1));font-weight:500;',
       'opacity:.66;letter-spacing:0}',
       '.dshbs-next{color:var(--dshbs-next);white-space:nowrap}',
+      '.dshbs-edge{position:fixed;z-index:2147483000;pointer-events:auto}',
+      '.dshbs-edge-left{left:0;top:0;width:18px;height:100vh}',
+      '.dshbs-edge-right{right:0;top:0;width:18px;height:100vh}',
+      '.dshbs-edge-top{left:0;top:0;height:18px;width:100vw}',
+      '.dshbs-edge-bottom{left:0;bottom:0;height:18px;width:100vw}',
       '.dshbs-resize{position:absolute;right:0;bottom:0;width:11px;height:11px;cursor:nwse-resize;opacity:.28;',
       'transition:opacity .15s ease;border-radius:0 0 11px 0;',
       'background:linear-gradient(135deg,transparent 0 56%,currentColor 56% 62%,transparent 62% 72%,currentColor 72% 78%,transparent 78%);',
@@ -2239,8 +2245,8 @@ window.__ModuleLoader__.load({
       if (dock !== '' && !shown) {
         if (dock === 'left') cardStyle.transform = 'translateX(calc(-100% + ' + DOCK_PEEK + 'px))'
         else if (dock === 'right') cardStyle.transform = 'translateX(calc(100% - ' + DOCK_PEEK + 'px))'
-        else if (dock === 'top') cardStyle.transform = 'translateY(calc(-100% + ' + DOCK_PEEK + 'px))'
-        else cardStyle.transform = 'translateY(calc(100% - ' + DOCK_PEEK + 'px))'
+        else if (dock === 'top') cardStyle.transform = 'translateY(calc(-100% + ' + DOCK_PEEK_Y + 'px))'
+        else cardStyle.transform = 'translateY(calc(100% - ' + DOCK_PEEK_Y + 'px))'
         cardStyle.opacity = 0.92
       } else if (dock !== '') {
         cardStyle.transform = 'none'
@@ -3028,6 +3034,15 @@ window.__ModuleLoader__.load({
             ),
           ),
         ),
+        dock
+          ? h('div', {
+              key: 'edge',
+              className: 'dshbs-edge dshbs-edge-' + dock,
+              'data-dshbs-static': 'true',
+              onPointerEnter: hoverIn,
+              onPointerLeave: hoverOut,
+            })
+          : null,
         h(WhaleSwimmer, {
           width: width,
           height: panelOpen || height === null ? 96 : height,
