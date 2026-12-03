@@ -1056,7 +1056,7 @@ function saveBreachPlan(plan) {
             className: 'dshbs-whale-tail',
             clipPath: 'url(#' + uid + '-t)',
             ref: settings.tailRef || null,
-            style: { transformBox: 'view-box', transformOrigin: '15.8px 9.2px' },
+            style: { transformBox: 'view-box', transformOrigin: '15.5px 5.25px' },
           },
           h('path', { d: WHALE_PATH, fill: 'currentColor' }),
         ),
@@ -1210,15 +1210,19 @@ function saveBreachPlan(plan) {
           const swim = Math.min(1, speed / 26)
           // The flukes beat on their own rhythm: a slow envelope opens and
           // closes the motion, so the fish wags in bursts instead of buzzing.
+          // Two overlaid sines (a slow roll and a faster flick) make the beat
+          // asymmetric, like a real caudal fin driving through water.
+          const roll = Math.sin(b.wagPhase * 0.9)
+          const flick = Math.sin(b.wagPhase * 3.1) * 0.42
           const envelope = Math.pow(Math.max(0, Math.sin(b.wagPhase * 0.42)), 1.5)
-          const beat = Math.sin(b.wagPhase * 3.4) * envelope
+          const beat = (roll + flick) * envelope
           if (tailRef.current) {
             const amp = 0.6 + swim * 0.4
             const dy = beat * 1.8 * amp
             const deg = beat * (4.6 + swim * 2.4)
             tailRef.current.style.transform = 'translateY(' + dy.toFixed(2) + 'px) rotate(' + deg.toFixed(2) + 'deg)'
           }
-          const bank = beat * 1.8 + (b.vy / (Math.abs(b.vx) + 46)) * 7
+          const bank = (b.vy / (Math.abs(b.vx) + 46)) * 7
           const tilt = Math.max(-15, Math.min(15, bank))
           const bob = Math.sin(b.phase) * (0.8 - swim * 0.3)
           whale.style.transform =
@@ -1470,8 +1474,8 @@ function saveBreachPlan(plan) {
             }
             const p = easeOut(t / RISE)
             const x = props.x + (entryX - props.x) * p
-            const y = props.y + (4 - props.y) * p
-            place(x, y, props.size, -26 * p, '1')
+            const y = props.y + (edgeY - props.y) * p
+            place(x, y, props.size, riseAngle * p, '1')
             return
           }
 
@@ -1485,7 +1489,7 @@ function saveBreachPlan(plan) {
             }
             const p = clamp01((t - RISE) / BLOOM)
             const eased = easeInOut(p)
-            place(entryX, 4 + props.size * 0.5 * eased, props.size, -26, String(1 - eased))
+            place(entryX, edgeY + props.size * 0.5 * eased, props.size, riseAngle, String(1 - eased))
             show(0.12 + 0.88 * eased)
             sprite(Math.floor((p * BLOOM / 1000) * WHALE_ATLAS.fps))
             return
@@ -1498,7 +1502,7 @@ function saveBreachPlan(plan) {
               show(1)
             }
             const local = t - RISE - BLOOM
-            place(entryX, 4 + props.size * 0.5, props.size, -26, '0')
+            place(entryX, edgeY + props.size * 0.5, props.size, riseAngle, '0')
             const frames = Math.floor((local / 1000) * WHALE_ATLAS.fps)
             sprite(Math.min(WHALE_ATLAS.frames - 1, frames))
             return
@@ -1619,6 +1623,7 @@ function saveBreachPlan(plan) {
       const surfaceY = -pxH * 0.823
       const boxH = props.height || 94
       const edgeY = fromBottom ? boxH - 4 : 4
+      const riseAngle = fromBottom ? 26 : -26
 
       return h(
         'div',
@@ -1636,7 +1641,7 @@ function saveBreachPlan(plan) {
                 backgroundImage: 'url("' + art + '")',
                 backgroundSize: pxW * WHALE_ATLAS.columns + 'px ' + pxH * Math.ceil(WHALE_ATLAS.frames / WHALE_ATLAS.columns) + 'px',
                 backgroundPosition: '0px 0px',
-                transform: 'scale(' + (flipX ? -1 : 1) + ',' + (fromBottom ? -1 : 1) + ')',
+                transform: 'scale(' + (props.flipX ? -1 : 1) + ',' + (fromBottom ? -1 : 1) + ')',
               },
             })
           : null,
@@ -1976,25 +1981,20 @@ function saveBreachPlan(plan) {
 
       // A card dropped within a few pixels of an edge docks there and slides away;
       // hovering its sliver peeks it back out.
+      // A card pushed against an edge until it can't move any further docks
+      // there and slides away, keeping only a sliver. Detection is by the card's
+      // final clamped position, not the pointer, so every edge behaves the same
+      // regardless of where the card was grabbed or how the window frames the
+      // screen.
       function dockAt(x, y, w, h) {
         if (prefsRef.current && prefsRef.current.edgeHide === false) return ''
         const viewWidth = window.innerWidth || 1280
         const viewHeight = window.innerHeight || 800
-        if (x <= EDGE_SNAP) return 'left'
-        if (x + w >= viewWidth - EDGE_SNAP) return 'right'
-        if (y <= EDGE_SNAP) return 'top'
-        if (y + h >= viewHeight - EDGE_SNAP) return 'bottom'
-        return ''
-      }
-
-      function dockAtPointer(px, py) {
-        if (prefsRef.current && prefsRef.current.edgeHide === false) return ''
-        const viewWidth = window.innerWidth || 1280
-        const viewHeight = window.innerHeight || 800
-        if (px <= EDGE_SNAP) return 'left'
-        if (px >= viewWidth - EDGE_SNAP) return 'right'
-        if (py <= EDGE_SNAP + 40) return 'top'
-        if (py >= viewHeight - EDGE_SNAP) return 'bottom'
+        // These limits mirror the drag clamp in onPointerMove.
+        if (x <= 60 - w + 2) return 'left'
+        if (x >= viewWidth - 60 - 2) return 'right'
+        if (y <= 4 + 2) return 'top'
+        if (y >= viewHeight - 46 - 2) return 'bottom'
         return ''
       }
 
@@ -2173,6 +2173,8 @@ function saveBreachPlan(plan) {
         if (start.mode === 'move') {
           const nextX = Math.min(Math.max(start.x + deltaX, 60 - start.w), viewWidth - 60)
           const nextY = Math.min(Math.max(start.y + deltaY, 4), viewHeight - 46)
+          start.x = Math.round(nextX)
+          start.y = Math.round(nextY)
           setPrefs(function (current) {
             return Object.assign({}, current || DEFAULTS, { x: Math.round(nextX), y: Math.round(nextY) })
           })
@@ -2197,11 +2199,9 @@ function saveBreachPlan(plan) {
         if (finished && finished.moved && finished.mode === 'move' && !base.dock && finished.travel > 10) {
           const viewWidth = window.innerWidth || 1280
           const viewHeight = window.innerHeight || 800
-          // Dock by where the pointer was released, not by where the card sat:
-          // a plain click on a card resting near the edge must never dock it.
-          const px = finished.atX === undefined ? 0 : finished.atX
-          const py = finished.atY === undefined ? 0 : finished.atY
-          const dock = dockAtPointer(px, py)
+          // Dock by the card's final clamped position: pushing it against an
+          // edge (until it stops) hides it; a click or a short drag never docks.
+          const dock = dockAt(finished.x, finished.y, finished.w, finished.h)
           if (dock) {
             const patch = { dock: dock }
             if (dock === 'left') patch.x = 0
