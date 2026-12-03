@@ -1178,8 +1178,8 @@ function saveBreachPlan(plan) {
     }
 
     let codeLetteringCache = null
-    function codeLettering(pxW, pxH) {
-      if (codeLetteringCache && codeLetteringCache.w === pxW && codeLetteringCache.h === pxH) return codeLetteringCache.canvas
+    function codeLettering(pxW, pxH, color) {
+      if (codeLetteringCache && codeLetteringCache.w === pxW && codeLetteringCache.h === pxH && codeLetteringCache.c === color) return codeLetteringCache.canvas
       const canvas = document.createElement('canvas')
       canvas.width = pxW
       canvas.height = pxH
@@ -1187,6 +1187,7 @@ function saveBreachPlan(plan) {
       const fontSize = Math.max(6, Math.round(pxW / 32))
       ink.font = '500 ' + fontSize + 'px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
       ink.textBaseline = 'middle'
+      ink.fillStyle = color
       let seed = 2654435769
       function rnd() {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
@@ -1195,13 +1196,13 @@ function saveBreachPlan(plan) {
       for (let y = fontSize; y < pxH; y += fontSize * 1.2) {
         for (let x = -rnd() * fontSize * 8; x < pxW; ) {
           const text = WHALE_PHRASES[Math.floor(rnd() * WHALE_PHRASES.length)]
-          ink.globalAlpha = 0.55 + rnd() * 0.45
+          ink.globalAlpha = 0.82 + rnd() * 0.18
           ink.fillText(text, x, y)
           x += ink.measureText(text).width + fontSize * (0.3 + rnd() * 0.6)
         }
       }
       ink.globalAlpha = 1
-      codeLetteringCache = { w: pxW, h: pxH, canvas }
+      codeLetteringCache = { w: pxW, h: pxH, c: color, canvas }
       return canvas
     }
 
@@ -1220,7 +1221,7 @@ function saveBreachPlan(plan) {
           const o = ((offsetY + y) * stride + offsetX + x) * 4
           const a = raw[o + 1] / 255
           if (a < 0.015) continue
-          ctx.globalAlpha = a * 0.65 * 0.8
+          ctx.globalAlpha = a
           ctx.beginPath()
           ctx.arc((x + 0.5) * cell, (y + 0.5) * cell, Math.max((raw[o] / 255) * cell, 0.5), 0, Math.PI * 2)
           ctx.fill()
@@ -1229,8 +1230,8 @@ function saveBreachPlan(plan) {
       ctx.globalAlpha = 1
     }
 
-    function paintCode(ctx, index, raw, pxW, pxH) {
-      const lettering = codeLettering(pxW, pxH)
+    function paintCode(ctx, index, raw, pxW, pxH, color) {
+      const lettering = codeLettering(pxW, pxH, color)
       if (!codeMaskCanvas) {
         codeMaskCanvas = document.createElement('canvas')
         codeMaskCanvas.width = WHALE_ATLAS.width
@@ -1645,7 +1646,7 @@ function saveBreachPlan(plan) {
           if (!ctx) return
           const color = getComputedStyle(node).color || '#476cf0'
           if (mode === 'pixels') paintPixels(ctx, index, data, pxW, pxH, color)
-          else paintCode(ctx, index, data, pxW, pxH)
+          else paintCode(ctx, index, data, pxW, pxH, color)
         }
 
         function show(value) {
