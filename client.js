@@ -369,7 +369,7 @@ window.__ModuleLoader__.load({
       // so it blooms out of the same boundary the small whale crossed.
       '.dshbs-pixel{position:absolute;pointer-events:none;background-repeat:no-repeat;',
       'image-rendering:pixelated;filter:grayscale(1) brightness(1.16) contrast(.94) opacity(.8);',
-      'mix-blend-mode:plus-lighter;will-change:background-position,opacity,top}',
+      'will-change:background-position,opacity,top}',
       '.dshbs-surface{position:absolute;left:0;right:0;top:-1px;height:2px;pointer-events:none;',
       'background:linear-gradient(90deg,transparent,rgba(206,232,255,.72),transparent);',
       'box-shadow:0 0 14px rgba(168,208,255,.45);border-radius:2px}',
@@ -1009,6 +1009,43 @@ window.__ModuleLoader__.load({
 
     // The home hero ships its breach as a sprite in the shell's asset bundle;
     // the module loader hands plugins the same resolver the shell uses.
+    // The sheet is drawn on solid black. Keying it out at runtime (alpha from
+    // luminance, colour un-premultiplied) removes the black box for good, no
+    // matter which stacking context the sprite ends up in.
+    let whaleAtlasKeyedCache = null
+    function keyWhaleAtlas(img) {
+      try {
+        const scale = 0.5
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.naturalWidth * scale)
+        canvas.height = Math.round(img.naturalHeight * scale)
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return null
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
+        const data = image.data
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i]
+          const g = data[i + 1]
+          const b = data[i + 2]
+          const peak = Math.max(r, g, b)
+          if (peak < 6) {
+            data[i + 3] = 0
+            continue
+          }
+          const alpha = Math.min(255, Math.round(peak * 1.25))
+          data[i] = Math.min(255, Math.round((r * 255) / peak))
+          data[i + 1] = Math.min(255, Math.round((g * 255) / peak))
+          data[i + 2] = Math.min(255, Math.round((b * 255) / peak))
+          data[i + 3] = alpha
+        }
+        ctx.putImageData(image, 0, 0)
+        return canvas.toDataURL('image/png')
+      } catch (error) {
+        return null
+      }
+    }
+
     function whaleAtlasUrl() {
       if (whaleAtlasCache !== null) return whaleAtlasCache
       let url = ''
@@ -1242,6 +1279,28 @@ window.__ModuleLoader__.load({
       const doneRef = React.useRef(props.onDone)
       doneRef.current = props.onDone
       const atlas = whaleAtlasUrl()
+      const [keyed, setKeyed] = React.useState(null)
+      React.useEffect(function () {
+        if (!atlas || whaleAtlasKeyedCache) {
+          if (whaleAtlasKeyedCache) setKeyed(whaleAtlasKeyedCache)
+          return undefined
+        }
+        let alive = true
+        const img = new Image()
+        img.onload = function () {
+          if (!alive) return
+          const url = keyWhaleAtlas(img)
+          if (url) {
+            whaleAtlasKeyedCache = url
+            setKeyed(url)
+          }
+        }
+        img.src = atlas
+        return function () {
+          alive = false
+        }
+      }, [atlas])
+      const art = keyed || atlas
       const pxW = Math.round(Math.max(150, Math.min(props.width, 320)))
       const pxH = Math.round((pxW * WHALE_ATLAS.height) / WHALE_ATLAS.width)
 
@@ -1266,7 +1325,7 @@ window.__ModuleLoader__.load({
         if (!whale) return undefined
         const RISE = 620
         const BLOOM = 300
-        const BREACH = 2650
+        const BREACH = 5700
         const SINK = 420
         const DIVE = 420
         const start = performance.now()
@@ -1388,7 +1447,14 @@ window.__ModuleLoader__.load({
             }
             const p = clamp01((t - RISE - BLOOM - BREACH - SINK) / DIVE)
             const eased = easeInOut(p)
-            place(entryX - 16 * eased, 2 + (props.size * 0.75) * eased, props.size, 24 * eased, String(eased))
+            const level = Math.pow(1 - eased, 1.6)
+            place(
+              entryX - 16 * eased,
+              2 + (props.size * 0.85) * eased,
+              props.size,
+              (props.facing || 1) >= 0 ? -34 * level : 34 * level,
+              String(eased),
+            )
             return
           }
 
@@ -1483,7 +1549,7 @@ window.__ModuleLoader__.load({
                 left: left + 'px',
                 top: surfaceY + 'px',
                 opacity: 0,
-                backgroundImage: 'url("' + atlas + '")',
+                backgroundImage: 'url("' + art + '")',
                 backgroundSize: pxW * WHALE_ATLAS.columns + 'px ' + pxH * Math.ceil(WHALE_ATLAS.frames / WHALE_ATLAS.columns) + 'px',
                 backgroundPosition: '0px 0px',
               },
