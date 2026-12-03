@@ -76,6 +76,8 @@ window.__ModuleLoader__.load({
       moonLock: false,
       moonPhase: null,
       moonTilt: null,
+      whaleTone: 'blue',
+      whaleColor: '#476cf0',
     }
 
     // The DeepSeek whale mark, the same glyph the welcome hero draws. Inlined as a
@@ -88,6 +90,9 @@ window.__ModuleLoader__.load({
     const DOCK_PEEK = 12
     const EDGE_SNAP = 16
     const RIPPLE_MS = 1100
+    const WHALE_BLUE = '#476cf0'
+    const WHALE_WHITE = '#eef3ff'
+    const WHALE_TONES = ['blue', 'white', 'custom']
 
     const ZH = {
       title: '余额',
@@ -133,6 +138,11 @@ window.__ModuleLoader__.load({
       moonLocked: '锁定',
       moonPhaseLabel: '月相',
       moonTiltLabel: '角度',
+      shade: '配色',
+      shadeBlue: '蓝',
+      shadeWhite: '白',
+      shadeCustom: '自定义',
+      shadeColor: '鲸鱼颜色',
       usage: '查询用量',
       topup: '充值',
       platformTitle: 'DeepSeek 平台',
@@ -185,6 +195,11 @@ window.__ModuleLoader__.load({
       moonLocked: 'Locked',
       moonPhaseLabel: 'Phase',
       moonTiltLabel: 'Tilt',
+      shade: 'Shade',
+      shadeBlue: 'Blue',
+      shadeWhite: 'White',
+      shadeCustom: 'Custom',
+      shadeColor: 'Whale colour',
       usage: 'Usage',
       topup: 'Top up',
       platformTitle: 'DeepSeek platform',
@@ -321,17 +336,33 @@ window.__ModuleLoader__.load({
       '.dshbs-btn{border:1px solid var(--dsw-alias-border-l1);background:transparent;color:var(--dsw-alias-label-secondary);',
       'border-radius:6px;font-size:10px;padding:3px 8px;cursor:pointer;line-height:1.2}',
       '.dshbs-btn:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l2)}',
-      // The whale swims over the glass: its own layer can leave the card box.
-      '.dshbs-whale-layer{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:visible}',
-      '.dshbs-whale{position:absolute;left:0;top:0;transform-origin:50% 58%;pointer-events:auto;cursor:pointer;opacity:.94;',
-      'color:#476cf0;filter:drop-shadow(0 1px 2px rgba(12,20,40,.35));transition:color .5s ease,filter .5s ease,opacity .3s ease;will-change:transform}',
+      // The whale lives in the glass like a fish under water: it stays behind
+      // the numbers, is clipped by the card, and only the breach layer is
+      // allowed to leave the box.
+      '.dshbs-whale-layer{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;border-radius:inherit}',
+      '.dshbs-body{position:relative;z-index:2}',
+      '.dshbs-whale{position:absolute;left:0;top:0;transform-origin:50% 62%;pointer-events:auto;cursor:pointer;opacity:.86;',
+      'color:var(--dshbs-whale,#476cf0);transition:color .45s ease,filter .45s ease,opacity .3s ease;will-change:transform}',
+      '.dshbs-whale::after{content:"";position:absolute;inset:-42%;border-radius:999px}',
       '.dshbs-whale svg{display:block}',
-      '.dshbs-whale:hover{filter:drop-shadow(0 0 7px rgba(122,168,255,.55)) drop-shadow(0 1px 2px rgba(12,20,40,.35))}',
-      '.dshbs-whale-layer[data-tone="night"] .dshbs-whale{color:#7ea9ff;filter:drop-shadow(0 0 6px rgba(96,150,255,.48)) drop-shadow(0 1px 2px rgba(0,0,0,.5))}',
-      '.dshbs-ripple{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:999px;',
-      'border:1px solid rgba(146,196,255,.7);box-shadow:0 0 12px rgba(120,175,255,.38),inset 0 0 7px rgba(150,205,255,.3);',
-      'pointer-events:none;animation:dshbs-ripple 1.05s cubic-bezier(.18,.6,.24,1) forwards}',
-      '@keyframes dshbs-ripple{0%{opacity:.9;transform:scale(.35)}62%{opacity:.34}100%{opacity:0;transform:scale(6.6)}}',
+      '.dshbs-whale:hover{filter:drop-shadow(0 0 7px rgba(122,168,255,.5))}',
+      '.dshbs-whale-layer[data-tone="night"] .dshbs-whale{filter:drop-shadow(0 0 6px rgba(96,150,255,.42))}',
+      '.dshbs-card-ripple-layer{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:inherit}',
+      '.dshbs-ripple{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:999px;',
+      'border:1px solid rgba(178,212,255,.5);box-shadow:0 0 10px rgba(130,180,255,.22),inset 0 0 6px rgba(160,210,255,.22);',
+      'pointer-events:none;animation:dshbs-ripple 1.5s cubic-bezier(.2,.68,.24,1) forwards}',
+      '@keyframes dshbs-ripple{0%{opacity:.6;transform:scale(.4)}52%{opacity:.2}100%{opacity:0;transform:scale(8.4)}}',
+      '.dshbs-breach{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:visible}',
+      '.dshbs-breach-whale{position:absolute;left:0;top:0;transform-origin:50% 62%;',
+      'color:var(--dshbs-whale,#476cf0);filter:drop-shadow(0 8px 18px rgba(6,12,28,.4))}',
+      '.dshbs-breach-whale svg{display:block}',
+      '.dshbs-drop{position:absolute;width:3px;height:3px;border-radius:999px;background:rgba(196,224,255,.8);',
+      'pointer-events:none;animation:dshbs-drop .8s cubic-bezier(.3,.6,.4,1) forwards}',
+      '@keyframes dshbs-drop{0%{opacity:.85;transform:translate3d(0,0,0) scale(1)}',
+      '100%{opacity:0;transform:translate3d(var(--dshbs-dx,0px),var(--dshbs-dy,-24px),0) scale(.35)}}',
+      '.dshbs-splash{position:absolute;border-radius:999px;border:1px solid rgba(192,222,255,.55);',
+      'pointer-events:none;animation:dshbs-splash 1.15s cubic-bezier(.2,.68,.24,1) forwards}',
+      '@keyframes dshbs-splash{0%{opacity:.85;transform:scale(.22)}100%{opacity:0;transform:scale(2.8)}}',
       // Edge dock: the card slides out and keeps a narrow handle on screen.
       '.dshbs-card.dshbs-docked{animation:none;transition:opacity .18s ease,box-shadow .18s ease,border-color .18s ease,transform .34s cubic-bezier(.22,.61,.36,1)}',
       '.dshbs-card.dshbs-docked.dshbs-peek{opacity:1}',
@@ -909,30 +940,28 @@ window.__ModuleLoader__.load({
       }
     }
 
-    // The whale wanders inside the card, leaves the card when tapped (it keeps
-    // swimming past the edge), waits outside and then swims back in head first.
+    // The whale lives under the glass like a fish under water: it cruises the
+    // card, wags its tail, and hands a tap over to the breach layer.
     function WhaleSwimmer(props) {
-      const hostRef = React.useRef(null)
       const whaleRef = React.useRef(null)
-      const escapeRef = React.useRef(false)
-      const sizeRef = React.useRef(props.size)
-      const seqRef = React.useRef(0)
       const bodyRef = React.useRef(null)
-      const [ripples, setRipples] = React.useState([])
+      const sizeRef = React.useRef(props.size)
+      const calmRef = React.useRef(false)
+      const hoverRef = React.useRef(false)
+      const calmer = props.calm === true || hoverRef.current
+      calmRef.current = calmer
       sizeRef.current = props.size
       if (bodyRef.current === null) {
         bodyRef.current = {
-          x: props.width * 0.64,
-          y: props.height * 0.34,
+          x: props.width * 0.58,
+          y: props.height * 0.6,
           vx: 0,
           vy: 0,
           facing: 1,
-          mode: 'cruise',
-          until: 0,
-          next: 0,
+          phase: Math.random() * Math.PI * 2,
           tx: 0,
           ty: 0,
-          phase: Math.random() * Math.PI * 2,
+          next: 0,
         }
         bodyRef.current.tx = bodyRef.current.x
         bodyRef.current.ty = bodyRef.current.y
@@ -942,79 +971,49 @@ window.__ModuleLoader__.load({
         const whale = whaleRef.current
         if (!whale) return undefined
         const b = bodyRef.current
-        const width = Math.max(40, props.width)
-        const height = Math.max(30, props.height)
-        const margin = Math.max(13, Math.min(32, width * 0.09))
-        const reduced = prefersReducedMotion()
+        const width = Math.max(60, props.width)
+        const height = Math.max(40, props.height)
         let frame = 0
         let alive = true
         let last = performance.now()
-        b.x = Math.max(10, Math.min(width - 10, b.x))
-        b.y = Math.max(10, Math.min(height - 10, b.y))
+
+        function pick() {
+          const size = sizeRef.current
+          const minX = size * 0.5 + 5
+          const maxX = Math.max(minX + 1, width - size * 0.5 - 5)
+          const minY = size * 0.5 + 4
+          const maxY = Math.max(minY + 1, height - size * 0.5 - 4)
+          b.tx = minX + Math.random() * (maxX - minX)
+          b.ty = minY + Math.random() * (maxY - minY)
+          b.next = performance.now() + 2600 + Math.random() * 3600
+        }
 
         function paint() {
           const size = sizeRef.current
-          const tilt = Math.max(-22, Math.min(22, ((Math.atan2(b.vy, Math.abs(b.vx) + 0.001) * 180) / Math.PI) * 0.55))
+          const speed = Math.hypot(b.vx, b.vy)
+          const swim = Math.min(1, speed / 30)
+          const wag = Math.sin(b.phase * 2.6)
+          const yaw = (b.vy / (Math.abs(b.vx) + 46)) * 12
+          const tilt = Math.max(-18, Math.min(18, yaw + wag * 5.6))
+          const bob = Math.sin(b.phase * 1.05) * (0.9 - swim * 0.35)
+          const squash = 1 + wag * 0.045
           whale.style.transform =
-            'translate3d(' + (b.x - size / 2).toFixed(2) + 'px,' + (b.y - size / 2).toFixed(2) + 'px,0) scaleX(' +
-            (b.facing >= 0 ? 1 : -1) + ') rotate(' + tilt.toFixed(2) + 'deg)'
-          whale.style.opacity = b.mode === 'wait' ? '0' : '1'
+            'translate3d(' + (b.x - size * 0.5).toFixed(2) + 'px,' + (b.y - size * 0.5 + bob).toFixed(2) + 'px,0) ' +
+            'rotate(' + tilt.toFixed(2) + 'deg) scale(' + ((b.facing >= 0 ? 1 : -1) * squash).toFixed(3) + ',' +
+            (1 - wag * 0.02).toFixed(3) + ')'
+          whale.style.opacity = props.hidden ? '0' : ''
         }
 
-        function inside(x, y) {
-          return x > 1 && x < width - 1 && y > 1 && y < height - 1
-        }
-
-        function pickCruise() {
-          b.tx = margin + Math.random() * Math.max(1, width - margin * 2)
-          b.ty = margin + Math.random() * Math.max(1, height - margin * 2)
-          b.next = performance.now() + 1900 + Math.random() * 2600
-        }
-
-        function nearestEdge() {
-          const distances = { left: b.x, right: width - b.x, top: b.y, bottom: height - b.y }
-          let best = 'left'
-          let value = distances.left
-          if (distances.right < value) { best = 'right'; value = distances.right }
-          if (distances.top < value) { best = 'top'; value = distances.top }
-          if (distances.bottom < value) { best = 'bottom'; value = distances.bottom }
-          return best
-        }
-
-        function startEscape(now) {
-          const pad = sizeRef.current + 48
-          const edge = nearestEdge()
-          if (edge === 'left') { b.tx = -pad; b.ty = b.y }
-          else if (edge === 'right') { b.tx = width + pad; b.ty = b.y }
-          else if (edge === 'top') { b.tx = b.x; b.ty = -pad }
-          else { b.tx = b.x; b.ty = height + pad }
-          b.mode = 'out'
-          b.until = now + 2600
-        }
-
-        function respawn(now) {
-          const pad = sizeRef.current + 42
-          const side = Math.floor(Math.random() * 4)
-          if (side === 0) { b.x = -pad; b.y = height * (0.16 + Math.random() * 0.68) }
-          else if (side === 1) { b.x = width + pad; b.y = height * (0.16 + Math.random() * 0.68) }
-          else if (side === 2) { b.x = width * (0.14 + Math.random() * 0.72); b.y = -pad }
-          else { b.x = width * (0.14 + Math.random() * 0.72); b.y = height + pad }
-          b.tx = width * (0.28 + Math.random() * 0.44)
-          b.ty = height * (0.24 + Math.random() * 0.52)
-          b.vx = 0
-          b.vy = 0
-          b.mode = 'in'
-          b.until = now + 5200
-        }
-
-        function seek(dt, speed) {
+        function seek(dt) {
           const dx = b.tx - b.x
           const dy = b.ty - b.y
           const dist = Math.hypot(dx, dy)
-          const desired = dist < 8 ? 0 : Math.min(speed, 16 + dist * 0.7)
+          // Hovering calms the fish down so it can be caught and tapped.
+          const calm = calmRef.current ? 0.14 : 1
+          const desired = dist < 9 ? 0 : Math.min(WHALE_CRUISE_SPEED, 7 + dist * 0.5) * calm
           const ux = dist > 0.001 ? dx / dist : 0
           const uy = dist > 0.001 ? dy / dist : 0
-          const k = 1 - Math.exp(-dt * 3.6)
+          const k = 1 - Math.exp(-dt * 3.2)
           b.vx += (ux * desired - b.vx) * k
           b.vy += (uy * desired - b.vy) * k
         }
@@ -1024,105 +1023,43 @@ window.__ModuleLoader__.load({
           frame = requestAnimationFrame(step)
           const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
           last = now
-          if (reduced) {
+          b.phase += dt * 2.2
+          if (props.hidden) {
             paint()
             return
           }
-          if (escapeRef.current && b.mode === 'cruise') {
-            escapeRef.current = false
-            startEscape(now)
-          }
-          if (b.mode === 'wait') {
-            if (now >= b.until) respawn(now)
-            paint()
-            return
-          }
-          if (b.mode === 'cruise') {
-            if (now >= b.next) pickCruise()
-            seek(dt, WHALE_CRUISE_SPEED)
-            // A slow weave keeps it reading as a fish and not as a cursor.
-            b.phase += dt * 1.7
-            b.vx += Math.cos(b.phase) * 9 * dt
-            b.vy += Math.sin(b.phase * 0.8) * 13 * dt
-          } else if (b.mode === 'out') {
-            seek(dt, WHALE_ESCAPE_SPEED)
-            if (b.x < -12 || b.x > width + 12 || b.y < -12 || b.y > height + 12) {
-              b.mode = 'wait'
-              b.until = now + 640 + Math.random() * 420
-            } else if (now > b.until) {
-              b.mode = 'wait'
-              b.until = now + 480
-            }
-          } else if (b.mode === 'in') {
-            seek(dt, 150)
-            if (inside(b.x, b.y)) {
-              b.mode = 'cruise'
-              pickCruise()
-            } else if (now > b.until) {
-              b.mode = 'wait'
-              b.until = now + 520
-            }
-          }
+          if (now >= b.next) pick()
+          seek(dt)
           const speed = Math.hypot(b.vx, b.vy)
-          const cap = b.mode === 'out' ? 420 : 240
-          if (speed > cap) {
-            b.vx = (b.vx / speed) * cap
-            b.vy = (b.vy / speed) * cap
+          if (speed > 120) {
+            b.vx = (b.vx / speed) * 120
+            b.vy = (b.vy / speed) * 120
           }
           b.x += b.vx * dt
           b.y += b.vy * dt
-          if (b.vx > 8) b.facing = 1
-          else if (b.vx < -8) b.facing = -1
+          // The artwork is drawn head-left, so swimming right mirrors it.
+          if (b.vx > 7) b.facing = -1
+          else if (b.vx < -7) b.facing = 1
           paint()
         }
 
-        pickCruise()
+        pick()
         paint()
         frame = requestAnimationFrame(step)
         return function () {
           alive = false
           cancelAnimationFrame(frame)
         }
-      }, [props.width, props.height])
-
-      React.useEffect(function () {
-        const id = window.setInterval(function () {
-          const now = Date.now()
-          setRipples(function (all) {
-            const next = all.filter(function (item) { return now - item.born < 1600 })
-            return next.length === all.length ? all : next
-          })
-        }, 900)
-        return function () {
-          window.clearInterval(id)
-        }
-      }, [])
+      }, [props.width, props.height, props.hidden])
 
       function tap(event) {
         event.stopPropagation()
-        const b = bodyRef.current
-        const now = Date.now()
-        setRipples(function (all) {
-          const next = all.filter(function (item) { return now - item.born < 1600 })
-          for (let index = 0; index < 3; index += 1) {
-            seqRef.current += 1
-            next.push({ id: seqRef.current, x: b.x, y: b.y, born: now, delay: index * 170 })
-          }
-          return next
-        })
-        escapeRef.current = true
+        if (props.onBreach) props.onBreach(bodyRef.current.x, bodyRef.current.y)
       }
 
       return h(
         'div',
-        { className: 'dshbs-whale-layer', 'data-tone': props.tone, ref: hostRef, 'data-dshbs-static': 'true' },
-        ripples.map(function (item) {
-          return h('span', {
-            key: item.id,
-            className: 'dshbs-ripple',
-            style: { left: item.x + 'px', top: item.y + 'px', animationDelay: item.delay + 'ms' },
-          })
-        }),
+        { className: 'dshbs-whale-layer', 'data-tone': props.tone, 'data-dshbs-static': 'true' },
         h(
           'div',
           {
@@ -1131,6 +1068,12 @@ window.__ModuleLoader__.load({
             role: 'img',
             'aria-label': translate('whale'),
             title: translate('whaleHint'),
+            onPointerEnter: function () {
+              hoverRef.current = true
+            },
+            onPointerLeave: function () {
+              hoverRef.current = false
+            },
             onPointerDown: function (event) {
               event.stopPropagation()
             },
@@ -1138,6 +1081,108 @@ window.__ModuleLoader__.load({
           },
           whaleSvg(props.size),
         ),
+      )
+    }
+
+    // One shot: the small whale rockets up out of the card, grows into the big
+    // hero whale at the crest, then drops back through the surface with a splash.
+    function BreachWhale(props) {
+      const whaleRef = React.useRef(null)
+      const dropsRef = React.useRef([])
+      const [splash, setSplash] = React.useState(false)
+      const doneRef = React.useRef(props.onDone)
+      doneRef.current = props.onDone
+
+      React.useEffect(function () {
+        const whale = whaleRef.current
+        if (!whale) return undefined
+        const origin = { x: props.x, y: props.y, size: props.size }
+        const surface = props.surface
+        const dir = origin.x > props.width * 0.5 ? -1 : 1
+        const control = { x: origin.x + dir * 46, y: origin.y - (origin.y - surface) * 1.6 - 74 }
+        const end = { x: origin.x + dir * 96, y: surface }
+        const grown = Math.max(56, Math.min(104, origin.size * 2.9))
+        const duration = prefersReducedMotion() ? 1200 : 1360
+        const start = performance.now()
+        let frame = 0
+        let alive = true
+        let splashed = false
+
+        function easeOut(t) {
+          return 1 - Math.pow(1 - t, 2.2)
+        }
+
+        function paint(progress) {
+          const p = easeOut(progress)
+          const x = (1 - p) * (1 - p) * origin.x + 2 * (1 - p) * p * control.x + p * p * end.x
+          const y = (1 - p) * (1 - p) * origin.y + 2 * (1 - p) * p * control.y + p * p * end.y
+          const swell = p < 0.42 ? 0.4 + (p / 0.42) * 0.6 : p < 0.82 ? 1 : 1 - ((p - 0.82) / 0.18) * 0.45
+          const size = origin.size + (grown - origin.size) * Math.max(0, Math.min(1, swell))
+          const tilt = -34 + 66 * p
+          whale.style.transform =
+            'translate3d(' + (x - size * 0.5).toFixed(2) + 'px,' + (y - size * 0.5).toFixed(2) + 'px,0) ' +
+            'rotate(' + tilt.toFixed(1) + 'deg) scaleX(' + (dir > 0 ? -1 : 1) * (size / 64) + ')'
+          whale.style.opacity = String(Math.min(1, progress * 6))
+        }
+
+        function step(now) {
+          if (!alive) return
+          const progress = Math.min(1, (now - start) / duration)
+          paint(progress)
+          if (progress >= 1 && !splashed) {
+            splashed = true
+            setSplash(true)
+            window.setTimeout(function () {
+              if (alive) doneRef.current()
+            }, 520)
+            return
+          }
+          if (progress < 1) frame = requestAnimationFrame(step)
+        }
+
+        whale.style.transform =
+          'translate3d(' + (origin.x - origin.size * 0.5) + 'px,' + (origin.y - origin.size * 0.5) + 'px,0)'
+        frame = requestAnimationFrame(step)
+        return function () {
+          alive = false
+          cancelAnimationFrame(frame)
+          dropsRef.current = []
+        }
+      }, [props.x, props.y, props.size, props.surface, props.width])
+
+      const rings = splash
+        ? [
+            h('span', { key: 'r1', className: 'dshbs-splash', style: { left: props.x - 18 + 'px', top: props.surface - 18 + 'px', width: '36px', height: '36px' } }),
+            h('span', { key: 'r2', className: 'dshbs-splash', style: { left: props.x - 18 + 'px', top: props.surface - 18 + 'px', width: '36px', height: '36px', animationDelay: '140ms' } }),
+            h('span', { key: 'r3', className: 'dshbs-splash', style: { left: props.x - 18 + 'px', top: props.surface - 18 + 'px', width: '36px', height: '36px', animationDelay: '280ms' } }),
+          ]
+        : []
+      const drops = splash
+        ? [-1, 1, -0.45, 0.45, -0.75, 0.75].map(function (side, index) {
+            return h('span', {
+              key: 'd' + index,
+              className: 'dshbs-drop',
+              style: {
+                left: props.x - 1.5 + 'px',
+                top: props.surface - 2 + 'px',
+                '--dshbs-dx': (side * (16 + index * 5)).toFixed(1) + 'px',
+                '--dshbs-dy': (-26 - Math.abs(side) * 22 - index * 3).toFixed(1) + 'px',
+                animationDelay: index * 24 + 'ms',
+              },
+            })
+          })
+        : []
+
+      return h(
+        'div',
+        { className: 'dshbs-breach', 'data-dshbs-static': 'true' },
+        h(
+          'div',
+          { className: 'dshbs-breach-whale', ref: whaleRef },
+          h('div', { style: { width: '64px', height: '48px' } }, whaleSvg(64)),
+        ),
+        rings,
+        drops,
       )
     }
 
@@ -1272,6 +1317,10 @@ window.__ModuleLoader__.load({
       if (lockPhase !== null) prefs.moonPhase = lockPhase
       const lockTilt = Number(source.moonTilt)
       if (isFinite(lockTilt)) prefs.moonTilt = ((lockTilt % 360) + 360) % 360
+      prefs.whaleTone = WHALE_TONES.indexOf(source.whaleTone) >= 0 ? source.whaleTone : DEFAULTS.whaleTone
+      if (COLOR_PATTERN.test(String(source.whaleColor || ''))) {
+        prefs.whaleColor = String(source.whaleColor).toLowerCase()
+      }
       const x = clampNumber(source.x, -8000, 16000)
       const y = clampNumber(source.y, -8000, 16000)
       const w = clampNumber(source.w, MIN_W, MAX_W)
@@ -1373,7 +1422,10 @@ window.__ModuleLoader__.load({
       const [panelOpen, setPanelOpen] = React.useState(false)
       const [activeDrag, setActiveDrag] = React.useState('')
       const [peek, setPeek] = React.useState(false)
+      const [hovered, setHovered] = React.useState(false)
       const [platformPage, setPlatformPage] = React.useState(null)
+      const [breach, setBreach] = React.useState(null)
+      const [cardRipples, setCardRipples] = React.useState([])
       const [viewport, setViewport] = React.useState(function () {
         return {
           w: typeof window !== 'undefined' && window.innerWidth ? window.innerWidth : 1280,
@@ -1390,8 +1442,25 @@ window.__ModuleLoader__.load({
       const peekTimer = React.useRef(0)
       const peekRef = React.useRef(false)
       const panelRef = React.useRef(false)
+      const rippleSeq = React.useRef(0)
       panelRef.current = panelOpen
       peekRef.current = peek
+
+      React.useEffect(function () {
+        if (!cardRipples.length) return undefined
+        const id = window.setTimeout(function () {
+          const now = Date.now()
+          setCardRipples(function (all) {
+            const next = all.filter(function (item) {
+              return now - item.born < 1700
+            })
+            return next.length === all.length ? all : next
+          })
+        }, 900)
+        return function () {
+          window.clearTimeout(id)
+        }
+      }, [cardRipples])
 
       const effective = prefs || DEFAULTS
 
@@ -1469,6 +1538,28 @@ window.__ModuleLoader__.load({
         } catch (error) {
           // A plain browser without window.open has nothing left to try.
         }
+      }
+
+      // A tap on the whale sends it up and out of the card, then back in.
+      function startBreach(x, y) {
+        setBreach({ id: Date.now(), x: x, y: y, size: whaleSizeFor(width) })
+      }
+
+      function spawnRipple(event) {
+        const node = event && event.currentTarget
+        if (!node || typeof node.getBoundingClientRect !== 'function') return
+        const rect = node.getBoundingClientRect()
+        rippleSeq.current += 1
+        const id = rippleSeq.current
+        const born = Date.now()
+        const at = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+        setCardRipples(function (all) {
+          const next = all.filter(function (item) {
+            return born - item.born < 1700
+          })
+          next.push({ id: id, x: at.x, y: at.y, born: born })
+          return next
+        })
       }
 
       function beginPointer(event, mode) {
@@ -1654,6 +1745,14 @@ window.__ModuleLoader__.load({
         moonLocked && typeof effective.moonPhase === 'number' ? effective.moonPhase : sky.phase
       const moonTilt =
         moonLocked && typeof effective.moonTilt === 'number' ? effective.moonTilt : sky.tilt
+      const whaleTone =
+        effective.whaleTone === 'white' || effective.whaleTone === 'custom' ? effective.whaleTone : 'blue'
+      const whaleColor =
+        whaleTone === 'white'
+          ? WHALE_WHITE
+          : whaleTone === 'custom'
+            ? effective.whaleColor || WHALE_BLUE
+            : WHALE_BLUE
       const night = !sky.day
       const glassAlpha = mixNumber(effective.glassDay, effective.glassNight, sky.tone)
       const sheenAlpha = mixNumber(0.18, 0.05, sky.tone)
@@ -1671,6 +1770,7 @@ window.__ModuleLoader__.load({
         '--dshbs-next': peakNow ? 'var(--dshbs-off)' : 'var(--dshbs-peak)',
         '--dshbs-sheen': sheenAlpha.toFixed(3),
         '--dshbs-s': scale.toFixed(3),
+        '--dshbs-whale': whaleColor,
         backgroundColor: tintRgba,
         backdropFilter: 'blur(' + blurPx + 'px) saturate(1.45) brightness(1.04)',
         WebkitBackdropFilter: 'blur(' + blurPx + 'px) saturate(1.45) brightness(1.04)',
@@ -1789,6 +1889,24 @@ window.__ModuleLoader__.load({
       rowHints[t('reset')] = isEnglishUI()
         ? 'Move the card back to the default corner and restore the default size'
         : '把卡片放回左下角默认位置，并恢复默认大小'
+      rowHints[t('shade')] = isEnglishUI()
+        ? 'Whale colour: the DeepSeek blue, a white one for dark glass, or pick your own'
+        : '鲸鱼配色：官方蓝、暗玻璃上更醒目的白，或者自己挑一个颜色'
+
+      function shadeButton(value, label) {
+        return h(
+          'button',
+          {
+            className: 'dshbs-mini' + (whaleTone === value ? ' dshbs-on' : ''),
+            type: 'button',
+            'data-dshbs-static': 'true',
+            onClick: function () {
+              updatePrefs({ whaleTone: value })
+            },
+          },
+          label,
+        )
+      }
 
       function panelRow(label, control) {
         return h(
@@ -2147,6 +2265,30 @@ window.__ModuleLoader__.load({
                 ),
               ),
             ),
+            panelRow(
+              t('shade'),
+              h(
+                'div',
+                { className: 'dshbs-seg' },
+                shadeButton('blue', t('shadeBlue')),
+                shadeButton('white', t('shadeWhite')),
+                shadeButton('custom', t('shadeCustom')),
+              ),
+            ),
+            whaleTone === 'custom'
+              ? panelRow(
+                  t('shadeColor'),
+                  h('input', {
+                    className: 'dshbs-color',
+                    type: 'color',
+                    value: whaleColor,
+                    onChange: function (event) {
+                      const next = String(event.target.value || '')
+                      if (COLOR_PATTERN.test(next)) updatePrefs({ whaleColor: next.toLowerCase() })
+                    },
+                  }),
+                )
+              : null,
             h(
               'div',
               { className: 'dshbs-acts' },
@@ -2227,7 +2369,9 @@ window.__ModuleLoader__.load({
             (activeDrag ? ' dshbs-active' : '') +
             (dock ? ' dshbs-docked' : '') +
             (dock && peek ? ' dshbs-peek' : ''),
+
           'data-tone': night ? 'night' : 'day',
+          'data-whale-tone': whaleTone,
           style: Object.assign(
             {},
             cardStyle,
@@ -2240,8 +2384,14 @@ window.__ModuleLoader__.load({
           onPointerDown: function (event) {
             beginPointer(event, 'move')
           },
-          onPointerEnter: hoverIn,
-          onPointerLeave: hoverOut,
+          onPointerEnter: function (event) {
+            hoverIn()
+            setHovered(true)
+          },
+          onPointerLeave: function (event) {
+            hoverOut()
+            setHovered(false)
+          },
           onClick: function (event) {
             const target = event.target
             if (target && target.closest && target.closest('[data-dshbs-static]')) return
@@ -2253,10 +2403,22 @@ window.__ModuleLoader__.load({
               setPanelOpen(false)
               return
             }
+            spawnRipple(event)
             if (!loading) load(true)
           },
         },
         h('span', { className: 'dshbs-glint', 'aria-hidden': 'true' }),
+        h(
+          'div',
+          { className: 'dshbs-card-ripple-layer', 'aria-hidden': 'true' },
+          cardRipples.map(function (item) {
+            return h('span', {
+              key: item.id,
+              className: 'dshbs-ripple',
+              style: { left: item.x + 'px', top: item.y + 'px' },
+            })
+          }),
+        ),
         h(
           'div',
           { className: 'dshbs-body' },
@@ -2349,7 +2511,24 @@ window.__ModuleLoader__.load({
           height: panelOpen || height === null ? 96 : height,
           size: whaleSizeFor(width),
           tone: night ? 'night' : 'day',
+          hidden: breach !== null,
+          calm: hovered,
+          onBreach: startBreach,
         }),
+        breach
+          ? h(BreachWhale, {
+              key: breach.id,
+              width: width,
+              height: panelOpen || height === null ? 96 : height,
+              x: breach.x,
+              y: breach.y,
+              size: breach.size,
+              surface: (panelOpen || height === null ? 96 : height) * 0.62,
+              onDone: function () {
+                setBreach(null)
+              },
+            })
+          : null,
         h('div', {
           className: 'dshbs-resize',
           'data-dshbs-static': 'true',

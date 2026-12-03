@@ -175,6 +175,12 @@ function sanitizePrefs(raw) {
   if (lockPhase !== null) prefs.moonPhase = lockPhase
   const lockTilt = clampPrefNumber(source.moonTilt, 0, 360)
   if (lockTilt !== null) prefs.moonTilt = lockTilt
+  if (source.whaleTone === 'blue' || source.whaleTone === 'white' || source.whaleTone === 'custom') {
+    prefs.whaleTone = source.whaleTone
+  }
+  if (typeof source.whaleColor === 'string' && COLOR_PATTERN.test(source.whaleColor)) {
+    prefs.whaleColor = source.whaleColor.toLowerCase()
+  }
   return prefs
 }
 
