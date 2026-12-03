@@ -418,7 +418,7 @@ window.__ModuleLoader__.load({
       'border-top:1px solid color-mix(in srgb,var(--dsw-alias-border-l1) 70%,transparent);flex-wrap:nowrap}',
       '.dshbs-acts .dshbs-spacer{flex:1 1 auto;min-width:2px}',
       '.dshbs-btn-reset{flex:0 1 auto;min-width:0;border-color:transparent;background:transparent;padding:1px 0;',
-      'font-size:10px;letter-spacing:0;color:var(--dsw-alias-label-tertiary);white-space:nowrap}',
+      'font-size:10px;letter-spacing:0;color:var(--dsw-alias-label-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.dshbs-btn-reset:hover{color:var(--dsw-alias-label-primary);text-decoration:underline;border-color:transparent}',
       '.dshbs-act{flex:none;display:inline-flex;align-items:center;gap:2px;height:20px;padding:0 6px;',
       'border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 36%,transparent);',

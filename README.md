@@ -13,8 +13,11 @@
 ![卡片](docs/screenshots/card.png)
 
 <p align="center">
-  <img src="docs/screenshots/panel.png" width="46%" alt="外观面板" />
-  <img src="docs/screenshots/moon-phases.png" width="50%" alt="月相与日月图标" />
+  <img src="docs/screenshots/panel.png" width="40%" alt="外观面板" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/moon-phases.png" width="76%" alt="月相与日月图标" />
 </p>
 <!-- screenshots:end -->
 
