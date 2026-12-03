@@ -868,12 +868,13 @@ window.__ModuleLoader__.load({
           h(
             'filter',
             { id: uid + '-soft', x: '-20%', y: '-20%', width: '140%', height: '140%', colorInterpolationFilters: 'sRGB' },
-            h('feGaussianBlur', { stdDeviation: '0.7' }),
+            h('feGaussianBlur', { stdDeviation: '0.9' }),
           ),
           h(
             'filter',
             { id: uid + '-mono', colorInterpolationFilters: 'sRGB' },
             h('feColorMatrix', { type: 'saturate', values: '0' }),
+            h('feColorMatrix', { type: 'matrix', values: '1.18 0 0 0 -0.09 0 1.18 0 0 -0.09 0 0 1.18 0 -0.09 0 0 0 1 0' }),
           ),
           h('clipPath', { id: uid + '-disc' }, h('circle', { cx: c, cy: c, r: radius })),
           // Soft halo drawn inside the SVG so it can't bake into a hard square.
@@ -886,12 +887,27 @@ window.__ModuleLoader__.load({
           ),
           // The night is a translucent film over the whole sphere; the lit lune is cut
           // out of the film with a soft edge, so the light only fades — nothing is
-          // removed from the surface and no rim is left along the limb.
+          // removed from the surface and no rim is left along the limb. The film is a
+          // radial gradient (denser toward the far limb) so the shadow reads as falling
+          // across a sphere instead of a flat cut-out.
           h(
             'mask',
             { id: uid + '-night', maskUnits: 'userSpaceOnUse', x: '0', y: '0', width: '24', height: '24' },
             h('rect', { x: '0', y: '0', width: '24', height: '24', fill: '#ffffff' }),
             h('path', { d: lit, fill: '#000000', filter: 'url(#' + uid + '-soft)' }),
+          ),
+          h(
+            'radialGradient',
+            { id: uid + '-nightfill', cx: '50%', cy: '50%', r: '50%' },
+            h('stop', { offset: '0%', stopColor: '#0a0f1c', stopOpacity: '0.64' }),
+            h('stop', { offset: '60%', stopColor: '#070b16', stopOpacity: '0.74' }),
+            h('stop', { offset: '100%', stopColor: '#04070f', stopOpacity: '0.86' }),
+          ),
+          h(
+            'radialGradient',
+            { id: uid + '-limb', cx: '50%', cy: '50%', r: '50%' },
+            h('stop', { offset: '70%', stopColor: '#000000', stopOpacity: '0' }),
+            h('stop', { offset: '100%', stopColor: '#02040a', stopOpacity: '0.55' }),
           ),
         ),
         h('circle', { cx: c, cy: c, r: 11.6, fill: 'url(#' + uid + '-halo)' }),
@@ -914,9 +930,14 @@ window.__ModuleLoader__.load({
             cx: c,
             cy: c,
             r: radius,
-            fill: '#05070e',
-            'fill-opacity': '0.86',
+            fill: 'url(#' + uid + '-nightfill)',
             mask: 'url(#' + uid + '-night)',
+          }),
+          h('circle', {
+            cx: c,
+            cy: c,
+            r: radius,
+            fill: 'url(#' + uid + '-limb)',
           }),
         ),
       )
