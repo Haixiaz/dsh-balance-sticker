@@ -368,7 +368,8 @@ window.__ModuleLoader__.load({
       '.dshbs-card-ripple-layer{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden;border-radius:inherit}',
       // Liquid ripple: a soft radial ring (bright thin rim, wide fading halo)
       // that spreads and dissolves like a drop hitting still water.
-      '.dshbs-wave{position:absolute;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:999px;',
+      '.dshbs-wave{position:absolute;width:calc(60px * var(--dshbs-ripple,1));height:calc(60px * var(--dshbs-ripple,1));',
+      'margin:calc(-30px * var(--dshbs-ripple,1)) 0 0 calc(-30px * var(--dshbs-ripple,1));border-radius:999px;',
       'background:radial-gradient(circle at 50% 50%,',
       'rgba(255,255,255,0) 0%,rgba(255,255,255,0) 55%,',
       'rgba(214,236,255,calc(var(--dshbs-wave-a,.5) * .85)) 66%,',
@@ -379,7 +380,7 @@ window.__ModuleLoader__.load({
       '@keyframes dshbs-wave{0%{opacity:0;transform:scale(.18)}',
       '22%{opacity:calc(.3 + var(--dshbs-wave-a,.5) * .6)}',
       '60%{opacity:calc(.14 + var(--dshbs-wave-a,.5) * .24)}',
-      '100%{opacity:0;transform:scale(8.6)}}',
+      '100%{opacity:0;transform:scale(calc(8.6 * var(--dshbs-ripple,1)))}}',
       '.dshbs-body.dshbs-liquid{filter:url(#dshbs-liquid-filter)}',
       '.dshbs-filter-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}',
       '.dshbs-breach{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:visible}',
@@ -1437,6 +1438,11 @@ function saveBreachPlan(plan) {
         const returnDur = SINK * 0.65 + DIVE
         const start = performance.now()
         const flipX = !!props.flipX
+        // Horizontal facing mirrors the swim pose: in the left half the whale
+        // faces right (inward), in the right half it faces left, so its head
+        // keeps pointing toward the screen centre throughout the whole leap —
+        // matching both the resting fish and the hero sprite's mirror.
+        const facingSign = props.facing === undefined ? 1 : props.facing >= 0 ? 1 : -1
         // The hero sprite's whale is centered on the card, so the small whale
         // converges to the card's center as it climbs: the hand-off then happens
         // at the same x for both, instead of the vector fish exiting off to one
@@ -1469,7 +1475,7 @@ function saveBreachPlan(plan) {
           const s = (size / 64) * (scaleMul === undefined ? 1 : scaleMul)
           whale.style.transform =
             'translate3d(' + (x - size * 0.5).toFixed(2) + 'px,' + (y - size * 0.5).toFixed(2) + 'px,0) ' +
-            'rotate(' + angle.toFixed(2) + 'deg) scale(' + s.toFixed(3) + ')'
+            'rotate(' + (angle * facingSign).toFixed(2) + 'deg) scale(' + (s * facingSign).toFixed(3) + ',' + s.toFixed(3) + ')'
           whale.style.opacity = alpha
         }
 
@@ -1500,7 +1506,7 @@ function saveBreachPlan(plan) {
             entryX - 16 * eased,
             backY,
             props.size,
-            ((props.facing || 1) >= 0 ? 1 : -1) * (fromBottom ? -34 : 34) * level,
+            (fromBottom ? -34 : 34) * level,
             String(eased),
           )
         }
@@ -2411,6 +2417,12 @@ function saveBreachPlan(plan) {
       const tintRgba =
         'rgba(' + tint[0] + ',' + tint[1] + ',' + tint[2] + ',' + glassAlpha.toFixed(3) + ')'
 
+      // The ripple is sized to the window, not to the card: on a big monitor a
+      // soft ring reads as a drop; on a small window the same fixed pixels look
+      // like a splash. Scale both the ring and its final spread by the shorter
+      // window edge, clamped so it never grows out of hand.
+      const rippleScale = clampNumber(Math.min(viewport.w, viewport.h) / 1100, 0.5, 1.15)
+
       const cardStyle = {
         '--dshbs-peak': peakColor,
         '--dshbs-off': offColor,
@@ -2419,6 +2431,7 @@ function saveBreachPlan(plan) {
         '--dshbs-sheen': sheenAlpha.toFixed(3),
         '--dshbs-s': scale.toFixed(3),
         '--dshbs-whale': whaleColor,
+        '--dshbs-ripple': rippleScale.toFixed(3),
         backgroundColor: tintRgba,
         backdropFilter: 'blur(' + blurPx + 'px) saturate(1.45) brightness(1.04)',
         WebkitBackdropFilter: 'blur(' + blurPx + 'px) saturate(1.45) brightness(1.04)',
@@ -3292,6 +3305,7 @@ function saveBreachPlan(plan) {
               key: breach.id,
               fromBottom: breachFromBottom,
               flipX: halfLeft,
+              facing: homeFacing,
               width: width,
               height: panelOpen || height === null ? 96 : height,
               x: breach.x,
