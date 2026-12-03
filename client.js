@@ -1880,6 +1880,7 @@ function saveBreachPlan(plan) {
       const suppressClick = React.useRef(false)
       const peekTimer = React.useRef(0)
       const peekRef = React.useRef(false)
+      const breachRef = React.useRef(null)
       const panelRef = React.useRef(false)
       const rippleSeq = React.useRef(0)
       const whalePos = React.useRef(null)
@@ -1887,6 +1888,7 @@ function saveBreachPlan(plan) {
       const disturbTimer = React.useRef(0)
       panelRef.current = panelOpen
       peekRef.current = peek
+      breachRef.current = breach
 
       React.useEffect(function () {
         if (!cardRipples.length) return undefined
@@ -2205,6 +2207,12 @@ function saveBreachPlan(plan) {
             startBreach((window.innerWidth || 1280) / 2, 46)
           }
         }, 20000)
+        // Absolute safety net: a breach may never signal back (tab throttled,
+        // frame dropped), and a hidden fish would look like the card went dead.
+        const breachGuard = setInterval(function () {
+          if (!alive.current) return
+          if (breachRef.current && Date.now() - breachRef.current.id > 9000) setBreach(null)
+        }, 1500)
         const poll = setInterval(function () {
           load(false)
         }, POLL_MS)
@@ -2226,6 +2234,7 @@ function saveBreachPlan(plan) {
           alive.current = false
           clearInterval(poll)
         clearInterval(breachTimer)
+        clearInterval(breachGuard)
           clearInterval(tick)
           if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible)
           if (typeof window !== 'undefined') window.removeEventListener('resize', onResize)
