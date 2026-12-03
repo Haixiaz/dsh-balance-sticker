@@ -2944,6 +2944,11 @@ function saveBreachPlan(plan) {
             hoverOut()
             setHovered(false)
           },
+          onDoubleClick: function (event) {
+            const target = event.target
+            if (target && target.closest && target.closest('[data-dshbs-static]')) return
+            startBreach(width * 0.5, (height === null ? 94 : height) * 0.5)
+          },
           onClick: function (event) {
             const target = event.target
             if (target && target.closest && target.closest('[data-dshbs-static]')) return
